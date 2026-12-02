@@ -1,0 +1,51 @@
+import { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import api from "../utils/api";
+import EventForm from "../components/EventForm";
+import { toTimeInput } from "../utils/format";
+
+const EditEvent = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [initial, setInitial] = useState(null);
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    api
+      .get(`/events/${id}`)
+      .then(({ data }) =>
+        setInitial({
+          title: data.title,
+          description: data.description,
+          category: data.category,
+          date: data.date.slice(0, 10),
+          time: toTimeInput(data.time),
+          location: data.location,
+          image: data.image || "",
+          capacity: data.capacity,
+        }),
+      )
+      .catch(() => setLoadError("Could not load this event."));
+  }, [id]);
+
+  const save = async (form) => {
+    await api.put(`/events/${id}`, form);
+    navigate(`/events/${id}`);
+  };
+
+  if (loadError) return <p className="error-text page">{loadError}</p>;
+  if (!initial) return <p className="muted page">Loading...</p>;
+  return (
+    <div className="page form-page">
+      <h1>Edit event</h1>
+      <p className="muted page-sub">Update the details and save your changes.</p>
+      <EventForm
+        initial={initial}
+        onSubmit={save}
+        submitLabel="Save changes"
+        allowPastDate
+      />
+    </div>
+  );
+};
+export default EditEvent;
