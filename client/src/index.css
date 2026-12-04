@@ -522,3 +522,234 @@ a:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+/* ================= v2: tickets, details page, default cover ================= */
+.form-section {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--cyan);
+  margin: 0.6rem 0 -0.3rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+.form-row {
+  flex-wrap: wrap;
+}
+.form-row > .field {
+  min-width: 140px;
+}
+.ticket-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+.price-chip {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #0b0720;
+  background: var(--accent-gradient);
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+}
+.price-chip.big {
+  font-size: 0.95rem;
+  padding: 0.3rem 0.9rem;
+}
+.ticket-code {
+  font-size: 0.82rem;
+  color: var(--cyan);
+  font-weight: 700;
+  margin: 0.2rem 0;
+  letter-spacing: 0.04em;
+}
+
+/* details page: two columns like Luma */
+.details-page {
+  max-width: 1000px;
+}
+.details-layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 2.5rem;
+  align-items: start;
+}
+.details-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  position: sticky;
+  top: 5.5rem;
+}
+.details-side .event-image {
+  margin: 0;
+  max-height: none;
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  border: 1px solid var(--border);
+}
+.side-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.9rem 1.1rem;
+}
+.side-title,
+.section-title {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 0.6rem;
+}
+.section-title {
+  margin-top: 2rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.host-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.avatar {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: #0b0720;
+  background: var(--accent-gradient);
+}
+.going-count {
+  margin: 0;
+  font-weight: 600;
+}
+.details-main h1 {
+  margin: 0.7rem 0 1.2rem;
+}
+.info-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-bottom: 1.5rem;
+}
+.info-row {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+}
+.info-icon {
+  width: 2.6rem;
+  height: 2.6rem;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.info-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.ticket-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.4rem;
+  box-shadow: 0 10px 30px rgba(139, 92, 246, 0.15);
+}
+.ticket-box-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ticket-count {
+  margin: 0.7rem 0 0.5rem;
+  color: var(--muted);
+}
+.ticket-count strong {
+  color: var(--text);
+}
+.meter {
+  height: 8px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+.meter-fill {
+  height: 100%;
+  background: var(--accent-gradient);
+  transition: width 0.4s;
+}
+.ticket-box .details-action {
+  margin: 0.5rem 0 0;
+}
+.wide {
+  width: 100%;
+}
+.ticket-box .hint {
+  display: block;
+  margin-top: 0.6rem;
+  text-align: center;
+}
+.my-ticket {
+  border: 2px dashed var(--cyan);
+  border-radius: var(--radius);
+  padding: 1rem;
+  text-align: center;
+  background: rgba(34, 211, 238, 0.07);
+}
+.my-ticket p {
+  margin: 0.2rem 0;
+}
+.my-ticket-title {
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+.my-ticket-code {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--cyan);
+  margin: 0.4rem 0 !important;
+}
+.my-ticket .btn-ghost {
+  margin-top: 0.8rem;
+}
+.guest-list table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.guest-list th,
+.guest-list td {
+  text-align: left;
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+}
+.guest-list th {
+  color: var(--muted);
+  font-weight: 600;
+}
+.image-preview {
+  aspect-ratio: 16 / 9;
+  max-height: 220px;
+}
+
+@media (max-width: 800px) {
+  .details-layout {
+    grid-template-columns: 1fr;
+  }
+  .details-side {
+    position: static;
+  }
+  .details-side .event-image {
+    aspect-ratio: 16 / 9;
+  }
+}

@@ -1,6 +1,6 @@
 # EventHub
 
-A full-stack MERN event management platform — organizers create and run events, attendees discover and RSVP to them. Built end-to-end: REST API, auth, database, and a React frontend.
+A full-stack MERN event management platform — organizers create and run events, attendees discover events and get tickets. Built end-to-end: REST API, auth, database, and a React frontend.
 
 **Backend (Render + MongoDB Atlas):** live
 **Frontend (Vercel):** deployingg
@@ -10,7 +10,11 @@ A full-stack MERN event management platform — organizers create and run events
 ## What it does
 
 - **Browse & search events** — filter by category, keyword, or date range (this week / this month / upcoming)
-- **RSVP to events** — join or leave, with an optional capacity limit that closes registration once full
+- **Tickets** — one ticket per person, a unique ticket code, tickets claimed / left shown live, and a sold-out state when the allocation runs out
+- **Safe under heavy use** — claiming is atomic and a unique database index blocks duplicates, so many people can book at the same moment without overselling
+- **Luma-style event page** — cover photo, hosted by, date and time range, optional location link (map or Zoom/Meet), ticket price and "About event"
+- **Default cover** — events without a photo get a "You are invited" cover
+- **Host tools** — edit or delete your event and see the guest list
 - **Host events** — create, edit, and delete events you organize
 - **Comment on events** — attendees can leave comments on an event's page
 - **Two dashboards** — "Hosting" for events you organize, "Attending" for events you've joined
@@ -63,9 +67,10 @@ EventHub/
 | PUT | `/api/events/:id` | Update an event *(organizer only)* |
 | DELETE | `/api/events/:id` | Delete an event *(organizer only)* |
 | GET | `/api/events/my/hosting` | Events you organize *(auth required)* |
-| GET | `/api/events/my/attending` | Events you've RSVP'd to *(auth required)* |
-| POST | `/api/events/:id/rsvp` | Join an event *(auth required)* |
-| DELETE | `/api/events/:id/rsvp` | Leave an event *(auth required)* |
+| GET | `/api/events/my/attending` | Events you hold a ticket for *(auth required)* |
+| POST | `/api/events/:id/tickets` | Get your ticket (one per person) *(auth required)* |
+| DELETE | `/api/events/:id/tickets` | Cancel your ticket *(auth required)* |
+| GET | `/api/events/:id/guests` | Guest list *(host only)* |
 | POST | `/api/events/:id/comments` | Comment on an event *(auth required)* |
 
 ## Running it locally

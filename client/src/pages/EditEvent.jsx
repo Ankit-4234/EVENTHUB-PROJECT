@@ -20,8 +20,11 @@ const EditEvent = () => {
           category: data.category,
           date: data.date.slice(0, 10),
           time: toTimeInput(data.time),
+          endTime: toTimeInput(data.endTime),
           location: data.location,
+          locationUrl: data.locationUrl || "",
           image: data.image || "",
+          ticketPrice: data.ticketPrice || 0,
           capacity: data.capacity,
         }),
       )

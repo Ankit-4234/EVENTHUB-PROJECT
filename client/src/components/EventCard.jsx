@@ -1,22 +1,27 @@
 import { Link } from "react-router-dom";
-import { getMonthDay, formatTime } from "../utils/format";
+import {
+  getMonthDay,
+  formatTimeRange,
+  formatPrice,
+  ticketInfo,
+  DEFAULT_IMAGE,
+} from "../utils/format";
 
 const EventCard = ({ event }) => {
   const { month, day } = getMonthDay(event.date);
-  const spotsLeft =
-    event.capacity > 0 ? event.capacity - event.attendees.length : null;
-  const isFull = spotsLeft !== null && spotsLeft <= 0;
+  const { left, soldOut } = ticketInfo(event);
   return (
     <Link to={`/events/${event._id}`} className="ticket-card">
-      {event.image && (
-        <img
-          className="ticket-image"
-          src={event.image}
-          alt={event.title}
-          loading="lazy"
-          onError={(e) => (e.currentTarget.style.display = "none")}
-        />
-      )}
+      <img
+        className="ticket-image"
+        src={event.image || DEFAULT_IMAGE}
+        alt={event.title}
+        loading="lazy"
+        onError={(e) => {
+          e.currentTarget.onerror = null;
+          e.currentTarget.src = DEFAULT_IMAGE;
+        }}
+      />
       <div className="ticket-main">
         <div className="ticket-date-badge">
           <span className="ticket-month">{month}</span>
@@ -24,18 +29,26 @@ const EventCard = ({ event }) => {
         </div>
         <div className="ticket-perforation" />
         <div className="ticket-body">
-          <span className="ticket-category">{event.category}</span>
+          <div className="ticket-top">
+            <span className="ticket-category">{event.category}</span>
+            <span className="price-chip">{formatPrice(event.ticketPrice)}</span>
+          </div>
           <h3>{event.title}</h3>
           <p className="ticket-location">📍 {event.location}</p>
-          <p className="ticket-time">🕐 {formatTime(event.time)}</p>
+          <p className="ticket-time">
+            🕐 {formatTimeRange(event.time, event.endTime)}
+          </p>
+          {event.myTicketCode && (
+            <p className="ticket-code">🎟 {event.myTicketCode}</p>
+          )}
           <div className="ticket-footer">
             <span>By {event.organizer?.name}</span>
-            <span className={isFull ? "spots-full" : "spots-left"}>
-              {spotsLeft === null
+            <span className={soldOut ? "spots-full" : "spots-left"}>
+              {left === null
                 ? "Open entry"
-                : isFull
+                : soldOut
                   ? "Sold out"
-                  : `${spotsLeft} spots left`}
+                  : `${left} tickets left`}
             </span>
           </div>
         </div>

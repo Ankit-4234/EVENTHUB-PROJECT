@@ -1,5 +1,12 @@
 import mongoose from "mongoose";
 
+// Only allow http(s) links, so nobody can store a javascript: URL
+const isHttpUrl = (v) => !v || /^https?:\/\/\S+$/i.test(v);
+const urlRule = {
+  validator: isHttpUrl,
+  message: "Links must start with http:// or https://",
+};
+
 const commentSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
@@ -45,23 +52,39 @@ const eventSchema = new mongoose.Schema(
     },
     date: { type: Date, required: [true, "Please pick the event date"] },
     time: { type: String, required: [true, "Please set the start time"] },
+    endTime: { type: String, default: "" },
     location: {
       type: String,
       required: [true, "Please enter the location"],
       trim: true,
     },
-    image: { type: String, default: "", trim: true },
+    // optional link: Google Maps, Zoom, Meet...
+    locationUrl: {
+      type: String,
+      default: "",
+      trim: true,
+      validate: urlRule,
+    },
+    image: { type: String, default: "", trim: true, validate: urlRule },
+    // 0 = free. Payments aren't connected yet, so tickets are claimed free for now.
+    ticketPrice: {
+      type: Number,
+      default: 0,
+      min: [0, "Ticket price can't be negative"],
+    },
+    // total tickets available (0 = unlimited)
     capacity: {
       type: Number,
       default: 0,
-      min: [0, "Capacity can't be negative"],
+      min: [0, "Tickets available can't be negative"],
     },
+    // tickets already claimed. Only changed with atomic $inc, never read-then-save.
+    ticketsSold: { type: Number, default: 0, min: 0 },
     organizer: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
     },
-    attendees: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     comments: [commentSchema],
   },
   { timestamps: true },

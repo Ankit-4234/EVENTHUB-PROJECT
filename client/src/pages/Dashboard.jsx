@@ -34,7 +34,7 @@ const Dashboard = () => {
           className={tab === "attending" ? "tab active" : "tab"}
           onClick={() => setTab("attending")}
         >
-          Attending ({attending.length})
+          My tickets ({attending.length})
         </button>
       </div>
       {error && <p className="error-text">{error}</p>}
@@ -42,7 +42,7 @@ const Dashboard = () => {
         <p className="muted">
           {tab === "hosting"
             ? "You haven't hosted any events yet."
-            : "You haven't RSVP'd to anything yet."}
+            : "You don't have any tickets yet."}
         </p>
       ) : (
         <div className="event-grid">

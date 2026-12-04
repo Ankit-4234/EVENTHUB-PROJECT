@@ -45,3 +45,35 @@ export const todayISO = () => {
   const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
   return local.toISOString().slice(0, 10);
 };
+
+// ---------- tickets, links, default photo ----------
+
+// Change this one line to switch currency everywhere (e.g. "$" or "NPR ").
+export const CURRENCY = "Rs ";
+
+export const DEFAULT_IMAGE = "/default-event.svg";
+
+export const formatPrice = (price) =>
+  Number(price) > 0 ? `${CURRENCY}${Number(price)}` : "Free";
+
+// "5:00 PM - 7:00 PM" (end time is optional)
+export const formatTimeRange = (start, end) =>
+  end ? `${formatTime(start)} - ${formatTime(end)}` : formatTime(start);
+
+// Only http(s) links are ever rendered as clickable links
+export const isHttpUrl = (value) => {
+  try {
+    const u = new URL(value);
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
+// capacity 0 = unlimited. Returns everything the UI needs about tickets.
+export const ticketInfo = (event) => {
+  const sold = event.ticketsSold || 0;
+  const unlimited = !(event.capacity > 0);
+  const left = unlimited ? null : Math.max(event.capacity - sold, 0);
+  return { sold, unlimited, left, soldOut: !unlimited && left === 0 };
+};
