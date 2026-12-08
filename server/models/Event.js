@@ -51,21 +51,41 @@ const eventSchema = new mongoose.Schema(
       },
     },
     date: { type: Date, required: [true, "Please pick the event date"] },
+    // last day of the event. Always saved (same as date for one-day events).
+    // Events created before this field existed have none and end on `date`.
+    endDate: { type: Date },
     time: { type: String, required: [true, "Please set the start time"] },
     endTime: { type: String, default: "" },
     location: {
       type: String,
       required: [true, "Please enter the location"],
       trim: true,
+      maxlength: [200, "Location is too long (max 200 characters)"],
     },
     // optional link: Google Maps, Zoom, Meet...
     locationUrl: {
       type: String,
       default: "",
       trim: true,
+      maxlength: [500, "Location link is too long"],
       validate: urlRule,
     },
-    image: { type: String, default: "", trim: true, validate: urlRule },
+    image: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: [500, "Image link is too long"],
+      validate: urlRule,
+    },
+    // Paid events: QR image attendees scan to pay, plus optional instructions.
+    // The image is big, so it is only loaded when asked for (select: false).
+    paymentQr: { type: String, default: "", select: false },
+    paymentNote: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: [300, "Payment instructions are too long (max 300 characters)"],
+    },
     // 0 = free. Payments aren't connected yet, so tickets are claimed free for now.
     ticketPrice: {
       type: Number,

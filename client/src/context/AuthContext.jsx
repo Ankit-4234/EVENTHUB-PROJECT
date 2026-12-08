@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import api from "../utils/api";
 
 const AuthContext = createContext();
@@ -10,6 +10,24 @@ export const AuthProvider = ({ children }) => {
     const saved = localStorage.getItem("user");
     return saved ? JSON.parse(saved) : null;
   });
+  // Refresh the saved user on every page load, so a role change (like being
+  // made an admin) shows up without logging out and in again.
+  useEffect(() => {
+    if (!localStorage.getItem("token")) return;
+    api
+      .get("/auth/me")
+      .then(({ data }) => {
+        const fresh = {
+          id: data._id,
+          name: data.name,
+          email: data.email,
+          role: data.role || "user",
+        };
+        localStorage.setItem("user", JSON.stringify(fresh));
+        setUser(fresh);
+      })
+      .catch(() => {});
+  }, []);
   const login = async (email, password) => {
     const { data } = await api.post("/auth/login", { email, password });
     localStorage.setItem("token", data.token);

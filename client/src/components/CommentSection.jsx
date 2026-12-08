@@ -2,7 +2,7 @@ import { useState } from "react";
 import api from "../utils/api";
 import { useAuth } from "../context/AuthContext";
 
-const CommentSection = ({ eventId, comments, onUpdate }) => {
+const CommentSection = ({ eventId, comments, onUpdate, hostId }) => {
   const { user } = useAuth();
   const [text, setText] = useState("");
   const [error, setError] = useState("");
@@ -16,6 +16,16 @@ const CommentSection = ({ eventId, comments, onUpdate }) => {
       setText("");
     } catch (err) {
       setError(err.response?.data?.message || "Could not post your comment");
+    }
+  };
+  const remove = async (commentId) => {
+    if (!confirm("Delete this comment?")) return;
+    try {
+      setError("");
+      await api.delete(`/events/${eventId}/comments/${commentId}`);
+      onUpdate();
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not delete the comment");
     }
   };
   return (
@@ -44,7 +54,18 @@ const CommentSection = ({ eventId, comments, onUpdate }) => {
         )}
         {comments.map((c, i) => (
           <div key={c._id || i} className="comment-item">
-            <strong>{c.name}</strong>
+            <div className="comment-head">
+              <strong>{c.name}</strong>
+              {user && (user.id === c.user?._id || user.id === hostId || user.role === "admin") && (
+                <button
+                  type="button"
+                  className="link-danger"
+                  onClick={() => remove(c._id)}
+                >
+                  Delete
+                </button>
+              )}
+            </div>
             <p>{c.text}</p>
           </div>
         ))}

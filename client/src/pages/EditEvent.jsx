@@ -11,14 +11,27 @@ const EditEvent = () => {
   const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
-    api
-      .get(`/events/${id}`)
-      .then(({ data }) =>
+    const load = async () => {
+      try {
+        const { data } = await api.get(`/events/${id}`);
+        let payment = {};
+        if (data.ticketPrice > 0) {
+          try {
+            const res = await api.get(`/events/${id}/payment-qr`);
+            payment = {
+              paymentQr: res.data.paymentQr,
+              paymentNote: res.data.paymentNote || "",
+            };
+          } catch {
+            // no QR saved yet (older event): the host adds one below
+          }
+        }
         setInitial({
           title: data.title,
           description: data.description,
           category: data.category,
           date: data.date.slice(0, 10),
+          endDate: (data.endDate || data.date).slice(0, 10),
           time: toTimeInput(data.time),
           endTime: toTimeInput(data.endTime),
           location: data.location,
@@ -26,9 +39,13 @@ const EditEvent = () => {
           image: data.image || "",
           ticketPrice: data.ticketPrice || 0,
           capacity: data.capacity,
-        }),
-      )
-      .catch(() => setLoadError("Could not load this event."));
+          ...payment,
+        });
+      } catch {
+        setLoadError("Could not load this event.");
+      }
+    };
+    load();
   }, [id]);
 
   const save = async (form) => {

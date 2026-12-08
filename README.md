@@ -14,12 +14,30 @@ A full-stack MERN event management platform — organizers create and run events
 - **Safe under heavy use** — claiming is atomic and a unique database index blocks duplicates, so many people can book at the same moment without overselling
 - **Luma-style event page** — cover photo, hosted by, date and time range, optional location link (map or Zoom/Meet), ticket price and "About event"
 - **Default cover** — events without a photo get a "You are invited" cover
-- **Host tools** — edit or delete your event and see the guest list
+- **Host tools** — edit or delete your event, see the guest list, check guests in at the door, export the list as CSV and delete comments
+- **Paid tickets with manual payment** — the host adds a payment QR; attendees scan, pay and upload a screenshot; the request stays *pending* until the host checks the payment and accepts (ticket is issued) or rejects it
+- **Pending payments dashboard** — hosts see every request with the screenshot, reference and referrer, and can accept, reject or message the attendee
+- **Referrals** — every logged-in user gets a personal link per event (copy, WhatsApp, Facebook, share); hosts and referrers are notified and hosts see who referred whom
+- **Notifications and direct messages** — joins, payment requests, approvals and referrals show up in a notification tab; attendees can message the host about an event
+- **Multi-day events** — start and end date (end date defaults to the start date)
+- **Admin panel** — admins can delete inappropriate events and comments and suspend accounts
+- **Add to calendar** — one-click Google Calendar link on every event
 - **Host events** — create, edit, and delete events you organize
 - **Comment on events** — attendees can leave comments on an event's page
 - **Two dashboards** — "Hosting" for events you organize, "Attending" for events you've joined
 - **Guided event form** — labelled fields with hints, date and time pickers, character counter and live cover-image preview
 - **Authentication** — register/login with hashed passwords and JWT-based sessions; only an event's organizer can edit or delete it
+
+## Security
+
+- Passwords hashed with bcrypt (cost 12), minimum 8 characters, wrong email and wrong password look identical and take the same time
+- JWT tokens pinned to HS256 and expire after 7 days; the client logs out automatically when a token is rejected
+- Rate limiting: 300 requests per 15 minutes overall, 20 failed logins per 15 minutes, 20 writes per minute
+- `helmet` security headers, 10 KB request body limit, CORS limited to your own site
+- MongoDB operator injection blocked (`$` and `.` keys rejected), query values must be plain text
+- Only an allow-list of event fields can be edited; ticket counts change only through atomic database updates
+- Links are accepted only if they start with http(s); CSV exports are protected against spreadsheet formulas
+- Server errors are logged privately and the browser only sees a generic message
 
 ## Tech stack
 
@@ -70,8 +88,45 @@ EventHub/
 | GET | `/api/events/my/attending` | Events you hold a ticket for *(auth required)* |
 | POST | `/api/events/:id/tickets` | Get your ticket (one per person) *(auth required)* |
 | DELETE | `/api/events/:id/tickets` | Cancel your ticket *(auth required)* |
-| GET | `/api/events/:id/guests` | Guest list *(host only)* |
+| GET | `/api/events/:id/guests` | Approved guests with referrer and check-in *(host only)* |
+| GET | `/api/events/:id/payment-qr` | Payment QR and instructions for a paid event *(auth required)* |
+| GET | `/api/events/my/requests` | Pending payment requests for your events *(host)* |
+| GET | `/api/events/:id/requests/:ticketId/proof` | Payment screenshot *(host only)* |
+| PATCH | `/api/events/:id/requests/:ticketId` | `{action: "approve" \| "reject"}` *(host only)* |
+| PATCH | `/api/events/:id/tickets/:code/checkin` | Check a guest in *(host only)* |
+| DELETE | `/api/events/:id/comments/:commentId` | Delete a comment *(author, host or admin)* |
+| GET | `/api/notifications` | Your notifications *(auth required)* |
+| GET | `/api/notifications/summary` | Unread counts for the navbar *(auth required)* |
+| POST | `/api/notifications/read` | Mark all as read *(auth required)* |
+| GET | `/api/messages/threads` | Your conversations *(auth required)* |
+| GET / POST | `/api/messages/event/:eventId` | Read / send messages about an event *(auth required)* |
+| GET | `/api/admin/events`, `/comments`, `/users` | Moderation lists *(admin only)* |
+| PATCH | `/api/admin/users/:id/ban` | Suspend or restore an account *(admin only)* |
 | POST | `/api/events/:id/comments` | Comment on an event *(auth required)* |
+
+## Making an admin
+
+Admin rights can only be given from the terminal, never from the website.
+Register the account normally first, then run (from the `server` folder or with
+`--prefix server`):
+
+```bash
+npm run make-admin -- you@example.com
+```
+
+It uses `MONGO_URI` from `server/.env`. To make the admin on your **live**
+database, set `MONGO_URI` to your Atlas string for that one command
+(PowerShell: `$env:MONGO_URI="..."` then run the command).
+
+## How paid tickets work
+
+1. The host sets a ticket price and uploads a payment QR (eSewa, Khalti, bank...).
+2. An attendee scans the QR, pays, then uploads a screenshot and sends a request.
+3. The host checks the payment in **Dashboard > Pending payments** and accepts or rejects it.
+4. Accepting issues the ticket (and takes a seat atomically, so the event can't oversell). Pending requests do not hold a seat.
+5. Everyone involved gets a notification, and the attendee and host can chat.
+
+Images are shrunk in the browser and stored in MongoDB, so no extra storage service is needed.
 
 ## Running it locally
 

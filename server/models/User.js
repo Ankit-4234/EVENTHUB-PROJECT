@@ -11,6 +11,11 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
     password: { type: String, required: true },
+    // "admin" can only be given from the terminal (npm run make-admin),
+    // never through the website, so nobody can promote themselves.
+    role: { type: String, enum: ["user", "admin"], default: "user" },
+    // suspended accounts can't log in or do anything
+    banned: { type: Boolean, default: false },
   },
   { timestamps: true },
 );

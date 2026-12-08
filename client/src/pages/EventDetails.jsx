@@ -1,26 +1,39 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams, Link } from "react-router-dom";
 import api from "../utils/api";
 import { useAuth } from "../context/AuthContext";
 import CommentSection from "../components/CommentSection";
+import PaymentRequest from "../components/PaymentRequest";
+import ShareBox from "../components/ShareBox";
+import ChatBox from "../components/ChatBox";
 import {
-  formatDate,
+  formatDateRange,
   formatTimeRange,
   formatPrice,
   ticketInfo,
   isHttpUrl,
   DEFAULT_IMAGE,
+  googleCalendarUrl,
+  csvCell,
 } from "../utils/format";
 
 const EventDetails = () => {
   const { id } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [event, setEvent] = useState(null);
   const [guests, setGuests] = useState([]);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const [notFound, setNotFound] = useState(false);
+
+  // Remember who sent us here (?ref=<their id>) until we claim a ticket
+  useEffect(() => {
+    const ref = params.get("ref");
+    if (ref && /^[0-9a-f]{24}$/i.test(ref)) localStorage.setItem(`ref:${id}`, ref);
+  }, [params, id]);
 
   const load = async () => {
     try {
@@ -41,6 +54,7 @@ const EventDetails = () => {
   }, [id]);
 
   const isOwner = !!(user && event && event.organizer?._id === user.id);
+  const isAdmin = user?.role === "admin";
 
   useEffect(() => {
     if (!isOwner) return;
@@ -54,15 +68,17 @@ const EventDetails = () => {
   if (!event) return <p className="muted page">Loading...</p>;
 
   const { sold, left, unlimited, soldOut } = ticketInfo(event);
-  const hasTicket = !!event.myTicket;
+  const myStatus = event.myTicket?.status; // approved | pending | rejected
+  const isPaid = event.ticketPrice > 0;
   const percent = unlimited ? 0 : Math.min((sold / event.capacity) * 100, 100);
   const host = event.organizer?.name || "Unknown host";
+  const referral = localStorage.getItem(`ref:${id}`) || "";
 
-  const claim = async () => {
+  const claimFree = async () => {
     setBusy(true);
     setMsg("");
     try {
-      await api.post(`/events/${id}/tickets`);
+      await api.post(`/events/${id}/tickets`, { ref: referral || undefined });
     } catch (err) {
       setMsg(err.response?.data?.message || "Something went wrong");
     }
@@ -70,7 +86,13 @@ const EventDetails = () => {
     setBusy(false);
   };
   const cancel = async () => {
-    if (!confirm("Cancel your ticket? Your spot goes back to other people.")) return;
+    const question =
+      myStatus === "pending"
+        ? "Cancel your request?"
+        : isPaid
+          ? "Cancel your ticket? If you already paid, ask the host for a refund."
+          : "Cancel your ticket? Your spot goes back to other people.";
+    if (!confirm(question)) return;
     setBusy(true);
     setMsg("");
     try {
@@ -81,11 +103,59 @@ const EventDetails = () => {
     await load();
     setBusy(false);
   };
-  const handleDelete = async () => {
-    if (!confirm("Delete this event permanently?")) return;
-    await api.delete(`/events/${id}`);
-    navigate("/dashboard");
+  const toggleCheckIn = async (guest) => {
+    try {
+      const { data } = await api.patch(
+        `/events/${id}/tickets/${guest.code}/checkin`,
+        { checkedIn: !guest.checkedIn },
+      );
+      setGuests((list) =>
+        list.map((g) =>
+          g.code === data.code ? { ...g, checkedIn: data.checkedIn } : g,
+        ),
+      );
+    } catch (err) {
+      setMsg(err.response?.data?.message || "Could not update check-in");
+    }
   };
+  const exportCsv = () => {
+    const rows = [
+      ["Name", "Ticket", "Claimed", "Referred by", "Checked in"],
+      ...guests.map((g) => [
+        g.name,
+        g.code,
+        new Date(g.createdAt).toISOString().slice(0, 10),
+        g.referredBy,
+        g.checkedIn ? "yes" : "no",
+      ]),
+    ];
+    const csv = rows.map((r) => r.map(csvCell).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "guest-list.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  const handleDelete = async () => {
+    const question = isOwner
+      ? "Delete this event permanently?"
+      : "Delete this event as an admin? The host will be notified.";
+    if (!confirm(question)) return;
+    try {
+      await api.delete(`/events/${id}`);
+      navigate(isOwner ? "/dashboard" : "/admin");
+    } catch (err) {
+      setMsg(err.response?.data?.message || "Could not delete the event");
+    }
+  };
+
+  // who brought the most guests (shown to the host)
+  const referrerCounts = guests.reduce((acc, g) => {
+    if (g.referredBy) acc[g.referredBy] = (acc[g.referredBy] || 0) + 1;
+    return acc;
+  }, {});
+  const topReferrers = Object.entries(referrerCounts).sort((a, b) => b[1] - a[1]);
 
   return (
     <div className="page details-page">
@@ -114,6 +184,7 @@ const EventDetails = () => {
               {sold} {sold === 1 ? "person" : "people"}
             </p>
           </div>
+          <ShareBox event={event} user={user} myReferrals={event.myReferrals || 0} />
         </aside>
 
         {/* ---------- right column ---------- */}
@@ -125,10 +196,17 @@ const EventDetails = () => {
             <div className="info-row">
               <span className="info-icon">📅</span>
               <div>
-                <strong>{formatDate(event.date)}</strong>
+                <strong>{formatDateRange(event.date, event.endDate)}</strong>
                 <span className="muted">
                   {formatTimeRange(event.time, event.endTime)}
                 </span>
+                <a
+                  href={googleCalendarUrl(event)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Add to calendar ↗
+                </a>
               </div>
             </div>
             <div className="info-row">
@@ -185,18 +263,26 @@ const EventDetails = () => {
             {msg && <p className="error-text">{msg}</p>}
 
             {isOwner ? (
-              <div className="details-action">
-                <button
-                  className="btn-accent"
-                  onClick={() => navigate(`/edit/${id}`)}
-                >
-                  Edit event
-                </button>
-                <button className="btn-ghost" onClick={handleDelete}>
-                  Delete
-                </button>
-              </div>
-            ) : hasTicket ? (
+              <>
+                <div className="details-action">
+                  <button
+                    className="btn-accent"
+                    onClick={() => navigate(`/edit/${id}`)}
+                  >
+                    Edit event
+                  </button>
+                  <button className="btn-ghost" onClick={handleDelete}>
+                    Delete
+                  </button>
+                </div>
+                {event.pendingCount > 0 && (
+                  <Link className="pending-link" to="/dashboard?tab=requests">
+                    ⏳ {event.pendingCount} payment{" "}
+                    {event.pendingCount === 1 ? "request" : "requests"} waiting for you
+                  </Link>
+                )}
+              </>
+            ) : myStatus === "approved" ? (
               <div className="my-ticket">
                 <p className="my-ticket-title">🎟 You're going!</p>
                 <p className="my-ticket-code">{event.myTicket.code}</p>
@@ -205,29 +291,69 @@ const EventDetails = () => {
                   Cancel ticket
                 </button>
               </div>
+            ) : myStatus === "pending" ? (
+              <div className="my-ticket pending">
+                <p className="my-ticket-title">⏳ Request sent</p>
+                <p className="muted">
+                  The host will check your payment and approve your ticket. You'll
+                  get a notification. You can message the host below.
+                </p>
+                <button className="btn-ghost" onClick={cancel} disabled={busy}>
+                  Cancel request
+                </button>
+              </div>
             ) : !user ? (
               <button className="btn-accent wide" onClick={() => navigate("/login")}>
                 Log in to get a ticket
               </button>
+            ) : soldOut ? (
+              <button className="btn-disabled wide" disabled>
+                Sold out
+              </button>
+            ) : isPaid ? (
+              <PaymentRequest
+                event={event}
+                rejected={myStatus === "rejected"}
+                rejectReason={event.myTicket?.rejectReason}
+                referral={referral}
+                onSubmitted={load}
+              />
             ) : (
               <button
-                className={soldOut ? "btn-disabled wide" : "btn-accent wide"}
-                disabled={soldOut || busy}
-                onClick={claim}
+                className="btn-accent wide"
+                disabled={busy}
+                onClick={claimFree}
               >
-                {soldOut
-                  ? "Sold out"
-                  : busy
-                    ? "Getting your ticket..."
-                    : event.ticketPrice > 0
-                      ? "Get ticket (free for now)"
-                      : "Get free ticket"}
+                {busy ? "Getting your ticket..." : "Get free ticket"}
               </button>
             )}
-            {!isOwner && !hasTicket && (
+            {!isOwner && !myStatus && (
               <p className="hint">One ticket per person.</p>
             )}
           </div>
+
+          {/* ---------- message the host ---------- */}
+          {user && !isOwner && (
+            <div className="chat-wrap">
+              <button
+                className="btn-ghost"
+                onClick={() => setChatOpen((open) => !open)}
+              >
+                💬 {chatOpen ? "Hide chat" : "Message the host"}
+              </button>
+              {chatOpen && <ChatBox eventId={id} />}
+            </div>
+          )}
+
+          {/* ---------- admin ---------- */}
+          {isAdmin && !isOwner && (
+            <div className="admin-bar">
+              <span>🛡 Admin</span>
+              <button className="btn-danger small" onClick={handleDelete}>
+                Delete this event
+              </button>
+            </div>
+          )}
 
           <h3 className="section-title">About event</h3>
           <p className="event-description">{event.description}</p>
@@ -235,33 +361,70 @@ const EventDetails = () => {
           {/* ---------- host-only guest list ---------- */}
           {isOwner && (
             <div className="guest-list">
-              <h3 className="section-title">Guest list ({guests.length})</h3>
+              <h3 className="section-title">
+                Guest list ({guests.filter((g) => g.checkedIn).length} checked in
+                / {guests.length})
+              </h3>
+              {topReferrers.length > 0 && (
+                <p className="top-referrers">
+                  🤝 Top referrers:{" "}
+                  {topReferrers
+                    .slice(0, 5)
+                    .map(([name, n]) => `${name} (${n})`)
+                    .join(", ")}
+                </p>
+              )}
+              {guests.length > 0 && (
+                <button className="btn-ghost small" onClick={exportCsv}>
+                  Export CSV
+                </button>
+              )}
               {guests.length === 0 ? (
                 <p className="muted">No tickets claimed yet.</p>
               ) : (
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Name</th>
-                      <th>Ticket</th>
-                      <th>Claimed</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {guests.map((g) => (
-                      <tr key={g.code}>
-                        <td>{g.name}</td>
-                        <td>{g.code}</td>
-                        <td>{new Date(g.createdAt).toLocaleDateString()}</td>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Ticket</th>
+                        <th>Referred by</th>
+                        <th>Claimed</th>
+                        <th>Check-in</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {guests.map((g) => (
+                        <tr key={g.code}>
+                          <td>{g.name}</td>
+                          <td>{g.code}</td>
+                          <td>{g.referredBy || "-"}</td>
+                          <td>{new Date(g.createdAt).toLocaleDateString()}</td>
+                          <td>
+                            <button
+                              className={
+                                g.checkedIn ? "btn-ghost small on" : "btn-ghost small"
+                              }
+                              onClick={() => toggleCheckIn(g)}
+                            >
+                              {g.checkedIn ? "Checked in ✓" : "Check in"}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           )}
 
-          <CommentSection eventId={id} comments={event.comments} onUpdate={load} />
+          <CommentSection
+            eventId={id}
+            comments={event.comments}
+            onUpdate={load}
+            hostId={event.organizer?._id}
+          />
         </section>
       </div>
     </div>

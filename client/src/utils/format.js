@@ -77,3 +77,60 @@ export const ticketInfo = (event) => {
   const left = unlimited ? null : Math.max(event.capacity - sold, 0);
   return { sold, unlimited, left, soldOut: !unlimited && left === 0 };
 };
+
+// ---------- calendar + CSV ----------
+
+// Link that opens Google Calendar with this event pre-filled.
+// Times are "floating" (no timezone), so they land at the event's local time.
+export const googleCalendarUrl = (event) => {
+  const pad = (n) => String(n).padStart(2, "0");
+  const compact = (iso) => iso.slice(0, 10).replace(/-/g, "");
+  const day = compact(event.date);
+  const endDay = compact(event.endDate || event.date);
+  const hhmmss = (t) => {
+    const m = /^(\d{2}):(\d{2})$/.exec(toTimeInput(t) || "");
+    return m ? `${m[1]}${m[2]}00` : "000000";
+  };
+  const start = hhmmss(event.time);
+  let end = event.endTime && toTimeInput(event.endTime) ? hhmmss(event.endTime) : "";
+  if (!end) {
+    const hour = Number(start.slice(0, 2));
+    // one-day event: assume 1 hour. multi-day: until the end of the last day
+    end =
+      endDay === day && hour < 23 ? `${pad(hour + 1)}${start.slice(2)}` : "235900";
+  }
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: event.title,
+    dates: `${day}T${start}/${endDay}T${end}`,
+    details: (event.description || "").slice(0, 500),
+    location: event.location || "",
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+};
+
+// One CSV cell. Cells starting with = + - @ are prefixed with ' so Excel
+// can't run them as formulas (CSV injection).
+export const csvCell = (value) => {
+  let text = String(value ?? "");
+  if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+  return `"${text.replace(/"/g, '""')}"`;
+};
+
+// "Sat, Dec 20, 2026" or, for multi-day events, "Sat, Dec 20, 2026 → Mon, Dec 22, 2026"
+export const formatDateRange = (date, endDate) => {
+  if (!endDate || endDate.slice(0, 10) === date.slice(0, 10)) return formatDate(date);
+  return `${formatDate(date)} → ${formatDate(endDate)}`;
+};
+
+export const timeAgo = (iso) => {
+  const seconds = Math.max(1, Math.floor((Date.now() - new Date(iso)) / 1000));
+  if (seconds < 60) return "just now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days} d ago`;
+  return new Date(iso).toLocaleDateString();
+};

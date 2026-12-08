@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import {
   getMonthDay,
   formatTimeRange,
+  formatDate,
   formatPrice,
   ticketInfo,
   DEFAULT_IMAGE,
@@ -38,6 +39,15 @@ const EventCard = ({ event }) => {
           <p className="ticket-time">
             🕐 {formatTimeRange(event.time, event.endTime)}
           </p>
+          {event.endDate && event.endDate.slice(0, 10) !== event.date.slice(0, 10) && (
+            <p className="ticket-time">📅 until {formatDate(event.endDate)}</p>
+          )}
+          {event.myTicketStatus === "pending" && (
+            <p className="ticket-status pending">⏳ Waiting for host approval</p>
+          )}
+          {event.myTicketStatus === "rejected" && (
+            <p className="ticket-status rejected">✗ Payment rejected</p>
+          )}
           {event.myTicketCode && (
             <p className="ticket-code">🎟 {event.myTicketCode}</p>
           )}
