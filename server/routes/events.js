@@ -9,6 +9,8 @@ import Notification from "../models/Notification.js";
 import Message from "../models/Message.js";
 import auth, { optionalAuth } from "../middleware/auth.js";
 import { notify } from "../utils/notify.js";
+import { emailUser } from "../utils/emails.js";
+import * as templates from "../utils/emailTemplates.js";
 import {
   validateImageDataUrl,
   MAX_QR_CHARS,
@@ -455,6 +457,9 @@ const claimFreeTicket = async (req, res, event) => {
         event,
       });
     }
+    emailUser(req.userId, (u) =>
+      templates.ticketConfirmed({ name: u.name, event, code: ticket.code }),
+    );
     return res.status(201).json({
       status: "approved",
       code: ticket.code,
@@ -546,6 +551,16 @@ const requestPaidTicket = async (req, res, event) => {
       event,
     });
   }
+  emailUser(event.organizer, (host) =>
+    templates.paymentRequestReceived({
+      hostName: host.name,
+      attendeeName: name,
+      event,
+    }),
+  );
+  if (!resubmitted) {
+    emailUser(req.userId, (u) => templates.requestSent({ name: u.name, event }));
+  }
   res.status(201).json({ status: "pending" });
 };
 
@@ -636,6 +651,13 @@ router.patch("/:id/requests/:ticketId", auth, async (req, res) => {
         text: `Your payment request for "${event.title}" was rejected${ticket.rejectReason ? ": " + ticket.rejectReason : ""}. You can send a new screenshot or message the host.`,
         event,
       });
+      emailUser(ticket.user, (u) =>
+        templates.paymentRejected({
+          name: u.name,
+          event,
+          reason: ticket.rejectReason,
+        }),
+      );
       return res.json({ status: "rejected" });
     }
 
@@ -666,6 +688,14 @@ router.patch("/:id/requests/:ticketId", auth, async (req, res) => {
       text: `Your payment for "${event.title}" was accepted. Your ticket code is ${ticket.code}.`,
       event,
     });
+    emailUser(ticket.user, (u) =>
+      templates.ticketConfirmed({
+        name: u.name,
+        event,
+        code: ticket.code,
+        paid: true,
+      }),
+    );
     res.json({ status: "approved", ticketsSold: reserved.ticketsSold });
   } catch (err) {
     sendError(res, err);

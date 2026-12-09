@@ -8,6 +8,8 @@ import User from "../models/User.js";
 import Notification from "../models/Notification.js";
 import auth from "../middleware/auth.js";
 import { notify } from "../utils/notify.js";
+import { emailUser } from "../utils/emails.js";
+import * as templates from "../utils/emailTemplates.js";
 
 const router = express.Router();
 const limiter = rateLimit({
@@ -178,6 +180,13 @@ router.post("/event/:eventId", auth, limiter, async (req, res) => {
         text: `${me?.name || "Someone"} sent you a message about "${event.title}"`,
         event,
       });
+      emailUser(otherId, (u) =>
+        templates.messageReceived({
+          name: u.name,
+          fromName: me?.name || "Someone",
+          event,
+        }),
+      );
     }
     res.status(201).json({
       id: message._id,

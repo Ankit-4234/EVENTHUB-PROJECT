@@ -1,8 +1,13 @@
 import express from "express";
+import crypto from "crypto";
+import rateLimit from "express-rate-limit";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 import auth from "../middleware/auth.js";
+import { emailUser } from "../utils/emails.js";
+import { emailEnabled, siteUrl } from "../utils/mailer.js";
+import * as templates from "../utils/emailTemplates.js";
 
 const router = express.Router();
 const generateToken = (id) =>
@@ -60,6 +65,7 @@ router.post("/register", async (req, res) => {
       email: cleanEmail,
       password: hashedPassword,
     });
+    emailUser(user._id, (u) => templates.welcome({ name: u.name }));
     res.status(201).json({
       token: generateToken(user._id),
       user: publicUser(user),
@@ -106,9 +112,118 @@ router.post("/login", async (req, res) => {
 
 router.get("/me", auth, async (req, res) => {
   try {
-    const user = await User.findById(req.userId).select("-password");
+    const user = await User.findById(req.userId).select("-password -passwordChangedAt");
     if (!user) return res.status(404).json({ message: "User not found" });
     res.json(user);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Something went wrong" });
+  }
+});
+const sha256 = (text) => crypto.createHash("sha256").update(text).digest("hex");
+// Reset requests are limited even when they succeed (5 per hour per IP)
+const forgotLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many reset requests. Please try again later." },
+});
+
+// Step 1: "I forgot my password". The answer is always the same, so nobody
+// can use this form to find out which emails have an account.
+router.post("/forgot-password", forgotLimiter, async (req, res) => {
+  const generic = {
+    message: "If that email has an account, we've sent a link to reset the password.",
+  };
+  try {
+    const { email } = req.body || {};
+    if (!isString(email) || !email.trim()) {
+      return res.status(400).json({ message: "Please enter your email" });
+    }
+    const user = await User.findOne({ email: email.trim().toLowerCase() }).select(
+      "name banned resetRequestedAt",
+    );
+    const tooSoon =
+      user?.resetRequestedAt && Date.now() - user.resetRequestedAt.getTime() < 60 * 1000;
+    if (user && !user.banned && !tooSoon) {
+      const token = crypto.randomBytes(32).toString("hex");
+      await User.updateOne(
+        { _id: user._id },
+        {
+          resetTokenHash: sha256(token),
+          resetTokenExpires: new Date(Date.now() + 60 * 60 * 1000), // 1 hour
+          resetRequestedAt: new Date(),
+        },
+      );
+      const url = `${siteUrl()}/reset-password?token=${token}`;
+      if (!emailEnabled()) console.log("[email off] password reset link:", url);
+      emailUser(user._id, (u) => templates.passwordReset({ name: u.name, url }), {
+        always: true,
+      });
+    }
+    res.json(generic);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Something went wrong" });
+  }
+});
+
+// Step 2: the emailed link brings the token back with a new password.
+router.post("/reset-password", async (req, res) => {
+  try {
+    const { token, password } = req.body || {};
+    const invalid = { message: "This reset link is invalid or has expired" };
+    if (!isString(token) || !/^[0-9a-f]{64}$/.test(token) || !isString(password)) {
+      return res.status(400).json(invalid);
+    }
+    if (password.length < 8) {
+      return res
+        .status(400)
+        .json({ message: "Password must be at least 8 characters" });
+    }
+    if (password.length > 72) {
+      return res
+        .status(400)
+        .json({ message: "Password must be 72 characters or fewer" });
+    }
+    const user = await User.findOne({
+      resetTokenHash: sha256(token),
+      resetTokenExpires: { $gt: new Date() },
+    }).select("_id");
+    if (!user) return res.status(400).json(invalid);
+
+    await User.updateOne(
+      { _id: user._id },
+      {
+        $set: {
+          password: await bcrypt.hash(password, 12),
+          passwordChangedAt: new Date(), // logs out older sessions
+        },
+        $unset: { resetTokenHash: "", resetTokenExpires: "" }, // the link works once
+      },
+    );
+    emailUser(user._id, (u) => templates.passwordChanged({ name: u.name }), {
+      always: true,
+    });
+    res.json({ message: "Password changed. You can log in now." });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Something went wrong" });
+  }
+});
+
+// Turn notification emails on or off
+router.patch("/preferences", auth, async (req, res) => {
+  try {
+    if (typeof req.body?.emailNotifications !== "boolean") {
+      return res.status(400).json({ message: "Invalid setting" });
+    }
+    await User.updateOne(
+      { _id: req.userId },
+      { emailNotifications: req.body.emailNotifications },
+    );
+    res.json({ emailNotifications: req.body.emailNotifications });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Something went wrong" });

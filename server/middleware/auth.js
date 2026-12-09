@@ -17,12 +17,19 @@ const auth = async (req, res, next) => {
     return res.status(401).json({ message: "token invalid or expired" });
   }
   try {
-    const user = await User.findById(decoded.id).select("role banned");
+    const user = await User.findById(decoded.id).select("role banned passwordChangedAt");
     if (!user) return res.status(401).json({ message: "Please log in again" });
     if (user.banned) {
       return res
         .status(403)
         .json({ message: "This account has been suspended" });
+    }
+    // a password change logs out every older session
+    if (
+      user.passwordChangedAt &&
+      decoded.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)
+    ) {
+      return res.status(401).json({ message: "Please log in again" });
     }
     req.userId = decoded.id;
     req.userRole = user.role || "user";

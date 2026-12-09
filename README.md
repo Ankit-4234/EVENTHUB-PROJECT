@@ -21,6 +21,7 @@ A full-stack MERN event management platform — organizers create and run events
 - **Notifications and direct messages** — joins, payment requests, approvals and referrals show up in a notification tab; attendees can message the host about an event
 - **Multi-day events** — start and end date (end date defaults to the start date)
 - **Admin panel** — admins can delete inappropriate events and comments and suspend accounts
+- **Email (Brevo)** — welcome email, ticket confirmation with code, payment request / accepted / rejected emails, new-message email, forgot-password and password-changed emails; users can switch notification emails off
 - **Add to calendar** — one-click Google Calendar link on every event
 - **Host events** — create, edit, and delete events you organize
 - **Comment on events** — attendees can leave comments on an event's page
@@ -95,6 +96,9 @@ EventHub/
 | PATCH | `/api/events/:id/requests/:ticketId` | `{action: "approve" \| "reject"}` *(host only)* |
 | PATCH | `/api/events/:id/tickets/:code/checkin` | Check a guest in *(host only)* |
 | DELETE | `/api/events/:id/comments/:commentId` | Delete a comment *(author, host or admin)* |
+| POST | `/api/auth/forgot-password` | Email a password-reset link |
+| POST | `/api/auth/reset-password` | `{token, password}` set a new password |
+| PATCH | `/api/auth/preferences` | `{emailNotifications: boolean}` *(auth required)* |
 | GET | `/api/notifications` | Your notifications *(auth required)* |
 | GET | `/api/notifications/summary` | Unread counts for the navbar *(auth required)* |
 | POST | `/api/notifications/read` | Mark all as read *(auth required)* |
@@ -103,6 +107,30 @@ EventHub/
 | GET | `/api/admin/events`, `/comments`, `/users` | Moderation lists *(admin only)* |
 | PATCH | `/api/admin/users/:id/ban` | Suspend or restore an account *(admin only)* |
 | POST | `/api/events/:id/comments` | Comment on an event *(auth required)* |
+
+## Email
+
+Emails are sent through [Brevo](https://www.brevo.com)'s HTTP API (free plan: 300 emails a day; normal SMTP is blocked on Render's free tier). Email is optional: without the settings below the site works exactly the same, it just doesn't send emails.
+
+1. Create a free Brevo account and **add and verify a sender** (Senders, Domains & IPs > Senders). Brevo emails you a link to confirm the address.
+2. Create an **API key** (SMTP & API > API Keys).
+3. Add these environment variables (Render: **Environment**; local: `server/.env`):
+
+```
+BREVO_API_KEY=xkeysib-...
+MAIL_FROM=your-verified-sender@gmail.com
+MAIL_FROM_NAME=EventHub
+```
+
+`MAIL_FROM` must be the verified sender. Links inside emails use `SITE_URL`, or the first address in `CLIENT_URL`.
+
+Send yourself a test email:
+
+```bash
+npm run test-email --prefix server -- you@gmail.com
+```
+
+Password reset: a one-hour link is emailed (only a hash of the token is stored, the link works once, and changing the password logs out older sessions). Reset requests are rate limited and never reveal whether an email has an account.
 
 ## Making an admin
 

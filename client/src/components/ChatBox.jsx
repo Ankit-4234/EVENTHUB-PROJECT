@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import api from "../utils/api";
 import { timeAgo } from "../utils/format";
 
-// A direct conversation about one event.
+// Messages from the same person within 5 minutes are grouped together
+const sameGroup = (a, b) =>
+  !!a && !!b && a.mine === b.mine && new Date(b.createdAt) - new Date(a.createdAt) < 5 * 60 * 1000;
+
+// A direct conversation about one event, styled like Instagram DMs:
+// the other person on the left (with their avatar), you on the right.
 // Attendees always talk to the host. The host passes withUserId to pick who.
 const ChatBox = ({ eventId, withUserId }) => {
   const [chat, setChat] = useState(null);
@@ -58,33 +63,51 @@ const ChatBox = ({ eventId, withUserId }) => {
   if (!chat) {
     return error ? <p className="error-text">{error}</p> : <p className="muted">Loading chat...</p>;
   }
+  const initial = chat.with.name.charAt(0).toUpperCase();
   return (
     <div className="chat">
       <div className="chat-head">
-        <strong>{chat.with.name}</strong>
-        <span className="muted"> · {chat.eventTitle}</span>
+        <span className="chat-avatar">{initial}</span>
+        <div>
+          <strong>{chat.with.name}</strong>
+          <span className="chat-event">{chat.eventTitle}</span>
+        </div>
       </div>
       <div className="chat-list" ref={listRef}>
         {chat.messages.length === 0 && (
-          <p className="muted">No messages yet. Say hello!</p>
+          <p className="chat-empty">No messages yet. Say hello! 👋</p>
         )}
-        {chat.messages.map((m) => (
-          <div key={m.id} className={m.mine ? "bubble mine" : "bubble"}>
-            <p>{m.text}</p>
-            <span>{timeAgo(m.createdAt)}</span>
-          </div>
-        ))}
+        {chat.messages.map((m, i) => {
+          const prev = chat.messages[i - 1];
+          const next = chat.messages[i + 1];
+          const first = !sameGroup(prev, m);
+          const last = !sameGroup(m, next);
+          const cls = ["msg", m.mine ? "mine" : "theirs", first ? "first" : "", last ? "last" : ""]
+            .join(" ")
+            .trim();
+          return (
+            <div key={m.id} className={cls}>
+              {!m.mine && <span className="msg-avatar">{last ? initial : ""}</span>}
+              <div className="msg-col">
+                <div className="bubble">
+                  <p>{m.text}</p>
+                </div>
+                {last && <span className="msg-time">{timeAgo(m.createdAt)}</span>}
+              </div>
+            </div>
+          );
+        })}
       </div>
       {error && <p className="error-text">{error}</p>}
       <form className="chat-form" onSubmit={send}>
         <input
           aria-label="Write a message"
           maxLength={500}
-          placeholder="Write a message"
+          placeholder="Message..."
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        <button className="btn-accent" type="submit" disabled={sending}>
+        <button className="chat-send" type="submit" disabled={sending || !text.trim()}>
           Send
         </button>
       </form>

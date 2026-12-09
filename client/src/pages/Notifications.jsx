@@ -24,6 +24,24 @@ const linkFor = (n) => {
 const Notifications = () => {
   const [items, setItems] = useState(null);
   const [error, setError] = useState("");
+  const [emailOn, setEmailOn] = useState(null); // null while loading
+
+  useEffect(() => {
+    api
+      .get("/auth/me")
+      .then(({ data }) => setEmailOn(data.emailNotifications !== false))
+      .catch(() => {});
+  }, []);
+  const toggleEmail = async (e) => {
+    const value = e.target.checked;
+    setEmailOn(value); // update right away, undo if the server says no
+    try {
+      await api.patch("/auth/preferences", { emailNotifications: value });
+    } catch {
+      setEmailOn(!value);
+      setError("Could not save your email setting.");
+    }
+  };
 
   useEffect(() => {
     api
@@ -44,6 +62,18 @@ const Notifications = () => {
       <p className="muted page-sub">
         New joins, payment requests, referrals and messages show up here.
       </p>
+      {emailOn !== null && (
+        <label className="email-toggle">
+          <input type="checkbox" checked={emailOn} onChange={toggleEmail} />
+          <span>
+            <strong>Email me about these</strong>
+            <small>
+              Tickets, payment requests and new messages. Password emails are
+              always sent.
+            </small>
+          </span>
+        </label>
+      )}
       {error && <p className="error-text">{error}</p>}
       {items && items.length === 0 && <p className="muted">Nothing yet.</p>}
       <div className="notif-list">
