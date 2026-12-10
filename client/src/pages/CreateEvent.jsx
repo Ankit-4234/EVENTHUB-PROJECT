@@ -12,8 +12,7 @@ const CreateEvent = () => {
     <div className="page form-page">
       <h1>Host an event</h1>
       <p className="muted page-sub">
-        Fill in the details below. Everything except the cover image is
-        required.
+        Fill in the details below. Anything marked optional can be skipped.
       </p>
       <EventForm onSubmit={create} submitLabel="Publish event" />
     </div>

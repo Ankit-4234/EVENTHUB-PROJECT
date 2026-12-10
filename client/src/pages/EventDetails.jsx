@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, useSearchParams, Link } from "react-router-dom";
-import api from "../utils/api";
+import api, { API_BASE } from "../utils/api";
 import { useAuth } from "../context/AuthContext";
 import CommentSection from "../components/CommentSection";
 import PaymentRequest from "../components/PaymentRequest";
 import ShareBox from "../components/ShareBox";
 import ChatBox from "../components/ChatBox";
+import BackgroundPanel from "../components/BackgroundPanel";
+import Icon from "../components/Icon";
 import {
   formatDateRange,
   formatTimeRange,
   formatPrice,
   ticketInfo,
   isHttpUrl,
+  categoryStyle,
   DEFAULT_IMAGE,
   googleCalendarUrl,
   csvCell,
@@ -27,6 +30,7 @@ const EventDetails = () => {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [dim, setDim] = useState(null); // live darkness while the host slides
   const [notFound, setNotFound] = useState(false);
 
   // Remember who sent us here (?ref=<their id>) until we claim a ticket
@@ -73,6 +77,8 @@ const EventDetails = () => {
   const percent = unlimited ? 0 : Math.min((sold / event.capacity) * 100, 100);
   const host = event.organizer?.name || "Unknown host";
   const referral = localStorage.getItem(`ref:${id}`) || "";
+  const hasBackground = event.backgroundVersion > 0;
+  const shownDim = dim ?? event.backgroundDim ?? 35;
 
   const claimFree = async () => {
     setBusy(true);
@@ -149,6 +155,15 @@ const EventDetails = () => {
       setMsg(err.response?.data?.message || "Could not delete the event");
     }
   };
+  const removeBackgroundAsAdmin = async () => {
+    if (!confirm("Remove this event's background picture?")) return;
+    try {
+      await api.delete(`/events/${id}/background`);
+      await load();
+    } catch (err) {
+      setMsg(err.response?.data?.message || "Could not remove the picture");
+    }
+  };
 
   // who brought the most guests (shown to the host)
   const referrerCounts = guests.reduce((acc, g) => {
@@ -157,275 +172,313 @@ const EventDetails = () => {
   }, {});
   const topReferrers = Object.entries(referrerCounts).sort((a, b) => b[1] - a[1]);
 
+  const pageStyle = hasBackground
+    ? {
+        "--bg-image": `url("${API_BASE}/events/${id}/background?v=${event.backgroundVersion}")`,
+        "--bg-dim": shownDim / 100,
+      }
+    : undefined;
+
   return (
-    <div className="page details-page">
-      <div className="details-layout">
-        {/* ---------- left column ---------- */}
-        <aside className="details-side">
-          <img
-            src={event.image || DEFAULT_IMAGE}
-            alt={event.title}
-            className="event-image"
-            onError={(e) => {
-              e.currentTarget.onerror = null;
-              e.currentTarget.src = DEFAULT_IMAGE;
-            }}
-          />
-          <div className="side-card">
-            <h3 className="side-title">Hosted by</h3>
-            <div className="host-row">
-              <span className="avatar">{host.charAt(0).toUpperCase()}</span>
-              <strong>{host}</strong>
-            </div>
-          </div>
-          <div className="side-card">
-            <h3 className="side-title">Going</h3>
-            <p className="going-count">
-              {sold} {sold === 1 ? "person" : "people"}
-            </p>
-          </div>
-          <ShareBox event={event} user={user} myReferrals={event.myReferrals || 0} />
-        </aside>
-
-        {/* ---------- right column ---------- */}
-        <section className="details-main">
-          <span className="ticket-category">{event.category}</span>
-          <h1>{event.title}</h1>
-
-          <div className="info-block">
-            <div className="info-row">
-              <span className="info-icon">📅</span>
-              <div>
-                <strong>{formatDateRange(event.date, event.endDate)}</strong>
-                <span className="muted">
-                  {formatTimeRange(event.time, event.endTime)}
-                </span>
-                <a
-                  href={googleCalendarUrl(event)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Add to calendar ↗
-                </a>
+    <div className={hasBackground ? "event-page has-bg" : "event-page"} style={pageStyle}>
+      <div className="page details-page">
+        <div className="details-layout">
+          {/* ---------- left column ---------- */}
+          <aside className="details-side">
+            <img
+              src={event.image || DEFAULT_IMAGE}
+              alt={event.title}
+              className="event-image"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = DEFAULT_IMAGE;
+              }}
+            />
+            <div className="side-card">
+              <h3 className="side-title">Hosted by</h3>
+              <div className="host-row">
+                <span className="avatar">{host.charAt(0).toUpperCase()}</span>
+                <strong>{host}</strong>
               </div>
             </div>
-            <div className="info-row">
-              <span className="info-icon">📍</span>
-              <div>
-                <strong>{event.location}</strong>
-                {isHttpUrl(event.locationUrl) && (
+            <div className="side-card">
+              <h3 className="side-title">Going</h3>
+              <p className="going-count">
+                {sold} {sold === 1 ? "person" : "people"}
+              </p>
+            </div>
+            <ShareBox event={event} user={user} myReferrals={event.myReferrals || 0} />
+            {isOwner && (
+              <BackgroundPanel
+                event={event}
+                dim={shownDim}
+                setDim={setDim}
+                onChanged={async () => {
+                  await load();
+                  setDim(null);
+                }}
+              />
+            )}
+          </aside>
+
+          {/* ---------- right column: the flyer ---------- */}
+          <section className="details-main sheet" style={categoryStyle(event.category)}>
+            <p className="flyer-cat">
+              <i className="cat-dot" aria-hidden="true" />
+              {event.category}
+            </p>
+            <h1>{event.title}</h1>
+
+            <div className="info-block">
+              <div className="info-row">
+                <span className="info-icon">
+                  <Icon name="calendar" size={20} />
+                </span>
+                <div>
+                  <strong>{formatDateRange(event.date, event.endDate)}</strong>
+                  <span className="muted">
+                    {formatTimeRange(event.time, event.endTime)}
+                  </span>
                   <a
-                    href={event.locationUrl}
+                    href={googleCalendarUrl(event)}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Open location link ↗
+                    Add to Google Calendar
                   </a>
+                </div>
+              </div>
+              <div className="info-row">
+                <span className="info-icon">
+                  <Icon name="pin" size={20} />
+                </span>
+                <div>
+                  <strong>{event.location}</strong>
+                  {isHttpUrl(event.locationUrl) && (
+                    <a
+                      href={event.locationUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Open map or meeting link
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* ---------- tickets ---------- */}
+            <div className="ticket-box">
+              <div className="ticket-box-head">
+                <h3>Tickets</h3>
+                <span className="price-chip big">{formatPrice(event.ticketPrice)}</span>
+              </div>
+
+              <p className="ticket-count">
+                {unlimited ? (
+                  <>
+                    <strong>{sold}</strong> claimed, no limit
+                  </>
+                ) : (
+                  <>
+                    <strong>{sold}</strong> of <strong>{event.capacity}</strong> claimed,{" "}
+                    <span className={soldOut ? "spots-full" : "spots-left"}>
+                      {soldOut ? "sold out" : `${left} left`}
+                    </span>
+                  </>
                 )}
-              </div>
-            </div>
-          </div>
-
-          {/* ---------- tickets ---------- */}
-          <div className="ticket-box">
-            <div className="ticket-box-head">
-              <h3>Tickets</h3>
-              <span className="price-chip big">{formatPrice(event.ticketPrice)}</span>
-            </div>
-
-            <p className="ticket-count">
-              {unlimited ? (
-                <>
-                  <strong>{sold}</strong> tickets claimed · unlimited spots
-                </>
-              ) : (
-                <>
-                  <strong>{sold}</strong> of <strong>{event.capacity}</strong>{" "}
-                  tickets claimed ·{" "}
-                  <span className={soldOut ? "spots-full" : "spots-left"}>
-                    {soldOut ? "sold out" : `${left} left`}
-                  </span>
-                </>
+              </p>
+              {!unlimited && (
+                <div
+                  className="meter"
+                  role="progressbar"
+                  aria-label="Tickets claimed"
+                  aria-valuenow={sold}
+                  aria-valuemin={0}
+                  aria-valuemax={event.capacity}
+                >
+                  <div className="meter-fill" style={{ width: `${percent}%` }} />
+                </div>
               )}
-            </p>
-            {!unlimited && (
-              <div
-                className="meter"
-                role="progressbar"
-                aria-valuenow={sold}
-                aria-valuemin={0}
-                aria-valuemax={event.capacity}
-              >
-                <div className="meter-fill" style={{ width: `${percent}%` }} />
-              </div>
-            )}
 
-            {msg && <p className="error-text">{msg}</p>}
+              {msg && <p className="error-text">{msg}</p>}
 
-            {isOwner ? (
-              <>
-                <div className="details-action">
-                  <button
-                    className="btn-accent"
-                    onClick={() => navigate(`/edit/${id}`)}
-                  >
-                    Edit event
-                  </button>
-                  <button className="btn-ghost" onClick={handleDelete}>
-                    Delete
+              {isOwner ? (
+                <>
+                  <div className="details-action">
+                    <button
+                      className="btn-accent"
+                      onClick={() => navigate(`/edit/${id}`)}
+                    >
+                      Edit event
+                    </button>
+                    <button className="btn-ghost" onClick={handleDelete}>
+                      Delete
+                    </button>
+                  </div>
+                  {event.pendingCount > 0 && (
+                    <Link className="pending-link" to="/dashboard?tab=requests">
+                      {event.pendingCount} payment{" "}
+                      {event.pendingCount === 1 ? "request is" : "requests are"} waiting
+                      for you
+                    </Link>
+                  )}
+                </>
+              ) : myStatus === "approved" ? (
+                <div className="my-ticket">
+                  <p className="my-ticket-title">You're going</p>
+                  <p className="my-ticket-code">{event.myTicket.code}</p>
+                  <p className="muted">Show this code at the entrance.</p>
+                  <button className="btn-ghost" onClick={cancel} disabled={busy}>
+                    Cancel ticket
                   </button>
                 </div>
-                {event.pendingCount > 0 && (
-                  <Link className="pending-link" to="/dashboard?tab=requests">
-                    ⏳ {event.pendingCount} payment{" "}
-                    {event.pendingCount === 1 ? "request" : "requests"} waiting for you
-                  </Link>
-                )}
-              </>
-            ) : myStatus === "approved" ? (
-              <div className="my-ticket">
-                <p className="my-ticket-title">🎟 You're going!</p>
-                <p className="my-ticket-code">{event.myTicket.code}</p>
-                <p className="muted">Show this code at the entrance.</p>
-                <button className="btn-ghost" onClick={cancel} disabled={busy}>
-                  Cancel ticket
+              ) : myStatus === "pending" ? (
+                <div className="my-ticket pending">
+                  <p className="my-ticket-title">Request sent</p>
+                  <p className="muted">
+                    The host will check your payment and approve your ticket. You'll
+                    get a notification. You can message the host below.
+                  </p>
+                  <button className="btn-ghost" onClick={cancel} disabled={busy}>
+                    Cancel request
+                  </button>
+                </div>
+              ) : !user ? (
+                <button className="btn-accent wide" onClick={() => navigate("/login")}>
+                  Log in to get a ticket
                 </button>
-              </div>
-            ) : myStatus === "pending" ? (
-              <div className="my-ticket pending">
-                <p className="my-ticket-title">⏳ Request sent</p>
-                <p className="muted">
-                  The host will check your payment and approve your ticket. You'll
-                  get a notification. You can message the host below.
-                </p>
-                <button className="btn-ghost" onClick={cancel} disabled={busy}>
-                  Cancel request
+              ) : soldOut ? (
+                <button className="btn-disabled wide" disabled>
+                  Sold out
                 </button>
-              </div>
-            ) : !user ? (
-              <button className="btn-accent wide" onClick={() => navigate("/login")}>
-                Log in to get a ticket
-              </button>
-            ) : soldOut ? (
-              <button className="btn-disabled wide" disabled>
-                Sold out
-              </button>
-            ) : isPaid ? (
-              <PaymentRequest
-                event={event}
-                rejected={myStatus === "rejected"}
-                rejectReason={event.myTicket?.rejectReason}
-                referral={referral}
-                onSubmitted={load}
-              />
-            ) : (
-              <button
-                className="btn-accent wide"
-                disabled={busy}
-                onClick={claimFree}
-              >
-                {busy ? "Getting your ticket..." : "Get free ticket"}
-              </button>
-            )}
-            {!isOwner && !myStatus && (
-              <p className="hint">One ticket per person.</p>
-            )}
-          </div>
-
-          {/* ---------- message the host ---------- */}
-          {user && !isOwner && (
-            <div className="chat-wrap">
-              <button
-                className="btn-ghost"
-                onClick={() => setChatOpen((open) => !open)}
-              >
-                💬 {chatOpen ? "Hide chat" : "Message the host"}
-              </button>
-              {chatOpen && <ChatBox eventId={id} />}
-            </div>
-          )}
-
-          {/* ---------- admin ---------- */}
-          {isAdmin && !isOwner && (
-            <div className="admin-bar">
-              <span>🛡 Admin</span>
-              <button className="btn-danger small" onClick={handleDelete}>
-                Delete this event
-              </button>
-            </div>
-          )}
-
-          <h3 className="section-title">About event</h3>
-          <p className="event-description">{event.description}</p>
-
-          {/* ---------- host-only guest list ---------- */}
-          {isOwner && (
-            <div className="guest-list">
-              <h3 className="section-title">
-                Guest list ({guests.filter((g) => g.checkedIn).length} checked in
-                / {guests.length})
-              </h3>
-              {topReferrers.length > 0 && (
-                <p className="top-referrers">
-                  🤝 Top referrers:{" "}
-                  {topReferrers
-                    .slice(0, 5)
-                    .map(([name, n]) => `${name} (${n})`)
-                    .join(", ")}
-                </p>
-              )}
-              {guests.length > 0 && (
-                <button className="btn-ghost small" onClick={exportCsv}>
-                  Export CSV
-                </button>
-              )}
-              {guests.length === 0 ? (
-                <p className="muted">No tickets claimed yet.</p>
+              ) : isPaid ? (
+                <PaymentRequest
+                  event={event}
+                  rejected={myStatus === "rejected"}
+                  rejectReason={event.myTicket?.rejectReason}
+                  referral={referral}
+                  onSubmitted={load}
+                />
               ) : (
-                <div className="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Name</th>
-                        <th>Ticket</th>
-                        <th>Referred by</th>
-                        <th>Claimed</th>
-                        <th>Check-in</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {guests.map((g) => (
-                        <tr key={g.code}>
-                          <td>{g.name}</td>
-                          <td>{g.code}</td>
-                          <td>{g.referredBy || "-"}</td>
-                          <td>{new Date(g.createdAt).toLocaleDateString()}</td>
-                          <td>
-                            <button
-                              className={
-                                g.checkedIn ? "btn-ghost small on" : "btn-ghost small"
-                              }
-                              onClick={() => toggleCheckIn(g)}
-                            >
-                              {g.checkedIn ? "Checked in ✓" : "Check in"}
-                            </button>
-                          </td>
+                <button
+                  className="btn-accent wide"
+                  disabled={busy}
+                  onClick={claimFree}
+                >
+                  {busy ? "Getting your ticket..." : "Get free ticket"}
+                </button>
+              )}
+              {!isOwner && !myStatus && (
+                <p className="hint">One ticket per person.</p>
+              )}
+            </div>
+
+            {/* ---------- message the host ---------- */}
+            {user && !isOwner && (
+              <div className="chat-wrap">
+                <button
+                  className="btn-ghost"
+                  onClick={() => setChatOpen((open) => !open)}
+                >
+                  <Icon name="chat" size={17} />
+                  {chatOpen ? "Hide chat" : "Message the host"}
+                </button>
+                {chatOpen && <ChatBox eventId={id} />}
+              </div>
+            )}
+
+            {/* ---------- admin ---------- */}
+            {isAdmin && !isOwner && (
+              <div className="admin-bar">
+                <span>
+                  <Icon name="shield" size={16} /> Admin tools
+                </span>
+                <div className="admin-bar-actions">
+                  {hasBackground && (
+                    <button className="btn-ghost small" onClick={removeBackgroundAsAdmin}>
+                      Remove background
+                    </button>
+                  )}
+                  <button className="btn-danger small" onClick={handleDelete}>
+                    Delete event
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <h2 className="section-title">About this event</h2>
+            <p className="event-description">{event.description}</p>
+
+            {/* ---------- host-only guest list ---------- */}
+            {isOwner && (
+              <div className="guest-list">
+                <h2 className="section-title">
+                  Guest list: {guests.filter((g) => g.checkedIn).length} of{" "}
+                  {guests.length} checked in
+                </h2>
+                {topReferrers.length > 0 && (
+                  <p className="top-referrers">
+                    Top referrers:{" "}
+                    {topReferrers
+                      .slice(0, 5)
+                      .map(([name, n]) => `${name} (${n})`)
+                      .join(", ")}
+                  </p>
+                )}
+                {guests.length > 0 && (
+                  <button className="btn-ghost small" onClick={exportCsv}>
+                    Export CSV
+                  </button>
+                )}
+                {guests.length === 0 ? (
+                  <p className="muted">No tickets claimed yet.</p>
+                ) : (
+                  <div className="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Name</th>
+                          <th>Ticket</th>
+                          <th>Referred by</th>
+                          <th>Claimed</th>
+                          <th>Check-in</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          )}
+                      </thead>
+                      <tbody>
+                        {guests.map((g) => (
+                          <tr key={g.code}>
+                            <td>{g.name}</td>
+                            <td className="code-cell">{g.code}</td>
+                            <td>{g.referredBy || "-"}</td>
+                            <td>{new Date(g.createdAt).toLocaleDateString()}</td>
+                            <td>
+                              <button
+                                className={
+                                  g.checkedIn ? "btn-ghost small on" : "btn-ghost small"
+                                }
+                                onClick={() => toggleCheckIn(g)}
+                              >
+                                {g.checkedIn ? "Checked in" : "Check in"}
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
 
-          <CommentSection
-            eventId={id}
-            comments={event.comments}
-            onUpdate={load}
-            hostId={event.organizer?._id}
-          />
-        </section>
+            <CommentSection
+              eventId={id}
+              comments={event.comments}
+              onUpdate={load}
+              hostId={event.organizer?._id}
+            />
+          </section>
+        </div>
       </div>
     </div>
   );

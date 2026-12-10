@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import api from "../utils/api";
 import EventCard from "../components/EventCard";
 import { formatPrice, timeAgo } from "../utils/format";
+import Icon from "../components/Icon";
 
 const Dashboard = () => {
   const [params] = useSearchParams();
@@ -147,7 +148,7 @@ const Dashboard = () => {
                     className="btn-ghost small"
                     to={`/messages?event=${r.eventId}&with=${r.userId}`}
                   >
-                    💬 Message
+                    <Icon name="chat" size={15} /> Message
                   </Link>
                 </div>
               </div>

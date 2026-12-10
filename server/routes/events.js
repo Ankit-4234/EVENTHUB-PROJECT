@@ -15,6 +15,7 @@ import {
   validateImageDataUrl,
   MAX_QR_CHARS,
   MAX_PROOF_CHARS,
+  MAX_BG_CHARS,
 } from "../utils/images.js";
 
 const router = express.Router();
@@ -412,6 +413,83 @@ router.delete("/:id", auth, async (req, res) => {
       });
     }
     res.json({ message: "Event deleted" });
+  } catch (err) {
+    serverError(res, err);
+  }
+});
+
+/* ---------- page background (host's own picture) ---------- */
+// Public: the browser loads this like any image and caches it for a year
+// (the ?v= number in the address changes whenever the picture changes).
+router.get("/:id/background", async (req, res) => {
+  try {
+    const event = await Event.findById(req.params.id).select("+backgroundImage");
+    const match = /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/.exec(
+      event?.backgroundImage || "",
+    );
+    if (!match) return res.status(404).json({ message: "No background" });
+    res.set({
+      "Content-Type": match[1],
+      "Cache-Control": "public, max-age=31536000, immutable",
+      // helmet blocks cross-site image loads by default; the website lives on
+      // another address, so this one route must allow it
+      "Cross-Origin-Resource-Policy": "cross-origin",
+      "X-Content-Type-Options": "nosniff",
+    });
+    res.send(Buffer.from(match[2], "base64"));
+  } catch (err) {
+    serverError(res, err);
+  }
+});
+// Host sets the picture and/or how dark it is (0-80 percent)
+router.put("/:id/background", auth, writeLimiter, async (req, res) => {
+  try {
+    const event = await Event.findById(req.params.id).select(
+      "organizer backgroundVersion backgroundDim",
+    );
+    if (!event) return res.status(404).json({ message: "Event not found" });
+    if (event.organizer.toString() !== req.userId) {
+      return res.status(403).json({ message: "Only the host can change the background" });
+    }
+    const update = {};
+    if (req.body?.image !== undefined) {
+      const imageError = validateImageDataUrl(req.body.image, MAX_BG_CHARS);
+      if (imageError) return res.status(400).json({ message: imageError });
+      update.backgroundImage = req.body.image;
+      update.backgroundVersion = Date.now();
+    }
+    if (req.body?.dim !== undefined) {
+      const dim = Number(req.body.dim);
+      if (!Number.isFinite(dim) || dim < 0 || dim > 80) {
+        return res.status(400).json({ message: "Darkness must be between 0 and 80" });
+      }
+      update.backgroundDim = Math.round(dim);
+    }
+    if (!Object.keys(update).length) {
+      return res.status(400).json({ message: "Nothing to change" });
+    }
+    await Event.updateOne({ _id: event._id }, update);
+    res.json({
+      backgroundVersion: update.backgroundVersion ?? event.backgroundVersion,
+      backgroundDim: update.backgroundDim ?? event.backgroundDim,
+    });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+// The host, or an admin removing an inappropriate picture, can take it off
+router.delete("/:id/background", auth, async (req, res) => {
+  try {
+    const event = await Event.findById(req.params.id).select("organizer");
+    if (!event) return res.status(404).json({ message: "Event not found" });
+    if (event.organizer.toString() !== req.userId && req.userRole !== "admin") {
+      return res.status(403).json({ message: "Not allowed" });
+    }
+    await Event.updateOne(
+      { _id: event._id },
+      { backgroundImage: "", backgroundVersion: 0 },
+    );
+    res.json({ message: "Background removed" });
   } catch (err) {
     serverError(res, err);
   }

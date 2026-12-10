@@ -29,6 +29,12 @@ A full-stack MERN event management platform — organizers create and run events
 - **Guided event form** — labelled fields with hints, date and time pickers, character counter and live cover-image preview
 - **Authentication** — register/login with hashed passwords and JWT-based sessions; only an event's organizer can edit or delete it
 
+## Design
+
+The interface is a "flyer wall": a flag-blue wall, events as flyers pinned to it, and prayer-flag bunting under the header. Each category has its own flag colour (the colour is information, used on cards, filters and the event page). Headlines use Archivo (condensed), body text uses Mukta, which also covers Devanagari for Nepali event titles. Icons are drawn in `client/src/components/Icon.jsx`.
+
+**Event page background:** the host can put their own picture behind an event page (Page background card on the event page, with a darkness slider). The image is shrunk in the browser, stored in MongoDB, and served from `GET /api/events/:id/background` with a one-year cache.
+
 ## Security
 
 - Passwords hashed with bcrypt (cost 12), minimum 8 characters, wrong email and wrong password look identical and take the same time
@@ -90,6 +96,9 @@ EventHub/
 | POST | `/api/events/:id/tickets` | Get your ticket (one per person) *(auth required)* |
 | DELETE | `/api/events/:id/tickets` | Cancel your ticket *(auth required)* |
 | GET | `/api/events/:id/guests` | Approved guests with referrer and check-in *(host only)* |
+| GET | `/api/events/:id/background` | The event page background image (public, cached) |
+| PUT | `/api/events/:id/background` | `{image?, dim?}` set picture and/or darkness *(host only)* |
+| DELETE | `/api/events/:id/background` | Remove the picture *(host or admin)* |
 | GET | `/api/events/:id/payment-qr` | Payment QR and instructions for a paid event *(auth required)* |
 | GET | `/api/events/my/requests` | Pending payment requests for your events *(host)* |
 | GET | `/api/events/:id/requests/:ticketId/proof` | Payment screenshot *(host only)* |

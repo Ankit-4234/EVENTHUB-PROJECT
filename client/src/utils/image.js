@@ -2,6 +2,7 @@
 // screenshots (often 2-5 MB) become small JPEGs the database can hold easily.
 export const MAX_QR_CHARS = 300000; // keep in sync with server/utils/images.js
 export const MAX_PROOF_CHARS = 450000;
+export const MAX_BG_CHARS = 600000;
 
 const loadImage = (file) =>
   new Promise((resolve, reject) => {

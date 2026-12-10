@@ -56,10 +56,10 @@ const authLimiter = rateLimit({
 });
 
 // Request bodies are limited to 10 KB, except the three routes that carry a
-// (compressed) image: creating an event, editing an event, requesting a ticket.
+// (compressed) image: creating an event, editing an event, requesting a ticket, setting a background.
 const smallBody = express.json({ limit: "10kb" });
 const imageBody = express.json({ limit: "700kb" });
-const IMAGE_ROUTE = /^(\/([0-9a-f]{24}(\/tickets)?)?)?\/?$/;
+const IMAGE_ROUTE = /^(\/([0-9a-f]{24}(\/(tickets|background))?)?)?\/?$/;
 app.use((req, res, next) => {
   const isImageRoute =
     (req.method === "POST" || req.method === "PUT") &&

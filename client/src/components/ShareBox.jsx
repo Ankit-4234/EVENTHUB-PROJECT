@@ -31,7 +31,7 @@ const ShareBox = ({ event, user, myReferrals }) => {
       )}
       <div className="share-buttons">
         <button className="btn-ghost small" onClick={copy}>
-          {copied ? "Copied ✓" : "Copy link"}
+          {copied ? "Copied" : "Copy link"}
         </button>
         <a
           className="btn-ghost small"
@@ -51,13 +51,13 @@ const ShareBox = ({ event, user, myReferrals }) => {
         </a>
         {typeof navigator.share === "function" && (
           <button className="btn-ghost small" onClick={share}>
-            Share…
+            Share
           </button>
         )}
       </div>
       {user && myReferrals > 0 && (
         <p className="referral-count">
-          🎉 {myReferrals} {myReferrals === 1 ? "person" : "people"} joined through you
+          {myReferrals} {myReferrals === 1 ? "person" : "people"} joined through you
         </p>
       )}
     </div>

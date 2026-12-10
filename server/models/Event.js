@@ -86,6 +86,11 @@ const eventSchema = new mongoose.Schema(
       trim: true,
       maxlength: [300, "Payment instructions are too long (max 300 characters)"],
     },
+    // Host-chosen picture behind the event page. The image is big, so it is not
+    // loaded with the event (select: false) and is served from its own URL.
+    backgroundImage: { type: String, default: "", select: false },
+    backgroundVersion: { type: Number, default: 0 }, // 0 = no background
+    backgroundDim: { type: Number, default: 35, min: 0, max: 80 }, // % darkening
     // 0 = free. Payments aren't connected yet, so tickets are claimed free for now.
     ticketPrice: {
       type: Number,

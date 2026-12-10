@@ -5,62 +5,73 @@ import {
   formatDate,
   formatPrice,
   ticketInfo,
+  categoryStyle,
   DEFAULT_IMAGE,
 } from "../utils/format";
+import Icon from "./Icon";
+
+// A small, steady tilt per event (from its id), like flyers pinned by hand.
+const tiltFor = (id = "") => ((parseInt(id.slice(-2), 16) % 5) - 2) * 0.5;
 
 const EventCard = ({ event }) => {
   const { month, day } = getMonthDay(event.date);
   const { left, soldOut } = ticketInfo(event);
+  const multiDay =
+    event.endDate && event.endDate.slice(0, 10) !== event.date.slice(0, 10);
   return (
-    <Link to={`/events/${event._id}`} className="ticket-card">
-      <img
-        className="ticket-image"
-        src={event.image || DEFAULT_IMAGE}
-        alt={event.title}
-        loading="lazy"
-        onError={(e) => {
-          e.currentTarget.onerror = null;
-          e.currentTarget.src = DEFAULT_IMAGE;
-        }}
-      />
-      <div className="ticket-main">
-        <div className="ticket-date-badge">
-          <span className="ticket-month">{month}</span>
-          <span className="ticket-day">{day}</span>
+    <Link
+      to={`/events/${event._id}`}
+      className="flyer"
+      style={{ ...categoryStyle(event.category), "--tilt": `${tiltFor(event._id)}deg` }}
+    >
+      <span className="pin" aria-hidden="true" />
+      <div className="flyer-img">
+        <img
+          src={event.image || DEFAULT_IMAGE}
+          alt=""
+          loading="lazy"
+          onError={(e) => {
+            e.currentTarget.onerror = null;
+            e.currentTarget.src = DEFAULT_IMAGE;
+          }}
+        />
+        <div className="date-stamp">
+          <b>{day}</b>
+          <span>{month}</span>
         </div>
-        <div className="ticket-perforation" />
-        <div className="ticket-body">
-          <div className="ticket-top">
-            <span className="ticket-category">{event.category}</span>
-            <span className="price-chip">{formatPrice(event.ticketPrice)}</span>
-          </div>
-          <h3>{event.title}</h3>
-          <p className="ticket-location">📍 {event.location}</p>
-          <p className="ticket-time">
-            🕐 {formatTimeRange(event.time, event.endTime)}
+      </div>
+      <div className="flyer-body">
+        <p className="flyer-cat">
+          <i className="cat-dot" aria-hidden="true" />
+          {event.category}
+        </p>
+        <h3>{event.title}</h3>
+        <p className="flyer-meta">
+          <Icon name="clock" size={15} />
+          {formatTimeRange(event.time, event.endTime)}
+          {multiDay && ` until ${formatDate(event.endDate)}`}
+        </p>
+        <p className="flyer-meta">
+          <Icon name="pin" size={15} />
+          {event.location}
+        </p>
+        {event.myTicketCode && (
+          <p className="ticket-code">
+            <Icon name="ticket" size={15} />
+            {event.myTicketCode}
           </p>
-          {event.endDate && event.endDate.slice(0, 10) !== event.date.slice(0, 10) && (
-            <p className="ticket-time">📅 until {formatDate(event.endDate)}</p>
-          )}
-          {event.myTicketStatus === "pending" && (
-            <p className="ticket-status pending">⏳ Waiting for host approval</p>
-          )}
-          {event.myTicketStatus === "rejected" && (
-            <p className="ticket-status rejected">✗ Payment rejected</p>
-          )}
-          {event.myTicketCode && (
-            <p className="ticket-code">🎟 {event.myTicketCode}</p>
-          )}
-          <div className="ticket-footer">
-            <span>By {event.organizer?.name}</span>
-            <span className={soldOut ? "spots-full" : "spots-left"}>
-              {left === null
-                ? "Open entry"
-                : soldOut
-                  ? "Sold out"
-                  : `${left} tickets left`}
-            </span>
-          </div>
+        )}
+        {event.myTicketStatus === "pending" && (
+          <p className="ticket-status pending">Waiting for host approval</p>
+        )}
+        {event.myTicketStatus === "rejected" && (
+          <p className="ticket-status rejected">Payment rejected</p>
+        )}
+        <div className="flyer-foot">
+          <span className="price">{formatPrice(event.ticketPrice)}</span>
+          <span className={soldOut ? "spots-full" : "spots-left"}>
+            {left === null ? "Open entry" : soldOut ? "Sold out" : `${left} left`}
+          </span>
         </div>
       </div>
     </Link>

@@ -2,15 +2,16 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../utils/api";
 import { timeAgo } from "../utils/format";
+import Icon from "../components/Icon";
 
 const ICONS = {
-  joined: "🙌",
-  request: "💳",
-  approved: "🎟",
-  rejected: "✗",
-  referral: "🤝",
-  message: "💬",
-  removed: "🛡",
+  joined: "users",
+  request: "card",
+  approved: "ticket",
+  rejected: "x",
+  referral: "send",
+  message: "chat",
+  removed: "shield",
 };
 
 // where clicking a notification goes
@@ -81,7 +82,9 @@ const Notifications = () => {
           const to = linkFor(n);
           const body = (
             <>
-              <span className="notif-icon">{ICONS[n.type] || "🔔"}</span>
+              <span className="notif-icon">
+                <Icon name={ICONS[n.type] || "bell"} size={18} />
+              </span>
               <div>
                 <p>{n.text}</p>
                 <span className="muted">{timeAgo(n.createdAt)}</span>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { todayISO, isHttpUrl, DEFAULT_IMAGE, CURRENCY } from "../utils/format";
 import { fileToDataUrl, MAX_QR_CHARS } from "../utils/image";
+import Icon from "./Icon";
 
 export const categories = [
   "Music",
@@ -272,7 +273,9 @@ const EventForm = ({
 
       {isPaid && (
         <div className="payment-setup">
-          <p className="payment-title">💳 How attendees pay you</p>
+          <p className="payment-title">
+            <Icon name="card" size={18} /> How attendees pay you
+          </p>
           <p className="hint">
             Attendees scan your QR, pay, then upload a screenshot. You check
             the payment and accept or reject each request from your dashboard.

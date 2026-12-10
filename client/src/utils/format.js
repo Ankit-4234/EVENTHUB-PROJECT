@@ -13,9 +13,7 @@ export const formatDate = (iso) =>
 export const getMonthDay = (iso) => {
   const d = new Date(iso);
   return {
-    month: d
-      .toLocaleString("en-US", { month: "short", timeZone: "UTC" })
-      .toUpperCase(),
+    month: d.toLocaleString("en-US", { month: "short", timeZone: "UTC" }),
     day: d.getUTCDate(),
   };
 };
@@ -133,4 +131,21 @@ export const timeAgo = (iso) => {
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days} d ago`;
   return new Date(iso).toLocaleDateString();
+};
+
+// Each category has its own flag colour. The colour is information: the same
+// category looks the same on cards, filters and the event page.
+const CATEGORY_COLORS = {
+  Music: ["#E4382E", "#FFFFFF"],
+  Sports: ["#1FA561", "#FFFFFF"],
+  Tech: ["#2349C8", "#FFFFFF"],
+  Education: ["#F7C52B", "#0E1B4D"],
+  Food: ["#F28C28", "#0E1B4D"],
+  Community: ["#0E9AA7", "#FFFFFF"],
+  Other: ["#5B6490", "#FFFFFF"],
+};
+// Use as style={categoryStyle(event.category)}; CSS reads --cat and --cat-ink
+export const categoryStyle = (category) => {
+  const [bg, ink] = CATEGORY_COLORS[category] || CATEGORY_COLORS.Other;
+  return { "--cat": bg, "--cat-ink": ink };
 };

@@ -2,7 +2,15 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../utils/api";
 import EventCard from "../components/EventCard";
+import Icon from "../components/Icon";
 import { useAuth } from "../context/AuthContext";
+import {
+  getMonthDay,
+  formatTimeRange,
+  formatPrice,
+  categoryStyle,
+  DEFAULT_IMAGE,
+} from "../utils/format";
 
 const categories = [
   "All",
@@ -14,14 +22,70 @@ const categories = [
   "Community",
   "Other",
 ];
+const WHEN = [
+  ["all", "Any date"],
+  ["week", "This week"],
+  ["month", "This month"],
+];
+
+// The soonest event, shown big at the top as a ticket
+const FeaturedTicket = ({ event }) => {
+  const { month, day } = getMonthDay(event.date);
+  return (
+    <Link
+      to={`/events/${event._id}`}
+      className="featured"
+      style={categoryStyle(event.category)}
+    >
+      <img
+        className="featured-img"
+        src={event.image || DEFAULT_IMAGE}
+        alt=""
+        onError={(e) => {
+          e.currentTarget.onerror = null;
+          e.currentTarget.src = DEFAULT_IMAGE;
+        }}
+      />
+      <div className="featured-stub">
+        <div className="featured-date">
+          <b>{day}</b>
+          <span>{month}</span>
+        </div>
+        <div className="featured-info">
+          <p className="featured-label">Happening next</p>
+          <h2>{event.title}</h2>
+          <p className="flyer-meta">
+            <Icon name="clock" size={15} />
+            {formatTimeRange(event.time, event.endTime)}
+          </p>
+          <p className="flyer-meta">
+            <Icon name="pin" size={15} />
+            {event.location}
+          </p>
+          <p className="featured-price">{formatPrice(event.ticketPrice)}</p>
+        </div>
+      </div>
+    </Link>
+  );
+};
+
 const Home = () => {
   const { user } = useAuth();
   const [events, setEvents] = useState([]);
+  const [featured, setFeatured] = useState(null);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [when, setWhen] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // the soonest upcoming event, whatever the filters say
+  useEffect(() => {
+    api
+      .get("/events")
+      .then(({ data }) => setFeatured(data[0] || null))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const delay = setTimeout(async () => {
@@ -33,7 +97,7 @@ const Home = () => {
         });
         setEvents(data);
       } catch {
-        setError("Could not load events. Is the server running?");
+        setError("Could not load events. The server may be waking up, so try again in a minute.");
       }
       setLoading(false);
     }, 300);
@@ -43,49 +107,68 @@ const Home = () => {
   return (
     <div className="page">
       <section className="hero">
-        <h1>
-          Find what's <span className="gradient-text">happening</span> near you
-        </h1>
-        <p>Local events hosted by people around you. Free to join, easy to sign up.</p>
-        <Link to={user ? "/create" : "/register"} className="btn-accent hero-cta">
-          {user ? "Host an event" : "Get started"}
-        </Link>
+        <div className="hero-copy">
+          <h1>Find something to go to.</h1>
+          <p>
+            Gigs, treks, meetups and workshops, posted by the people who are
+            running them.
+          </p>
+          <Link className="btn-accent" to={user ? "/create" : "/register"}>
+            {user ? "Host an event" : "Create an account"}
+          </Link>
+        </div>
+        {featured && <FeaturedTicket event={featured} />}
       </section>
-      <section className="filter-bar">
-        <input
-          className="search-input"
-          aria-label="Search events"
-          placeholder="Search events, places and keywords"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <select
-          aria-label="Category"
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-        >
+
+      <section className="filters" aria-label="Find events">
+        <div className="search-wrap">
+          <Icon name="search" size={20} />
+          <input
+            className="search-input"
+            aria-label="Search events"
+            placeholder="Search by name, place or keyword"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <div className="chip-row" role="group" aria-label="Category">
           {categories.map((c) => (
-            <option key={c} value={c}>
-              {c === "All" ? "All categories" : c}
-            </option>
+            <button
+              key={c}
+              type="button"
+              className={category === c ? "chip on" : "chip"}
+              style={c === "All" ? undefined : categoryStyle(c)}
+              aria-pressed={category === c}
+              onClick={() => setCategory(c)}
+            >
+              {c !== "All" && <i className="cat-dot" aria-hidden="true" />}
+              {c}
+            </button>
           ))}
-        </select>
-        <select
-          aria-label="When"
-          value={when}
-          onChange={(e) => setWhen(e.target.value)}
-        >
-          <option value="all">Any time</option>
-          <option value="week">This week</option>
-          <option value="month">This month</option>
-        </select>
+        </div>
+        <div className="segmented" role="group" aria-label="Date">
+          {WHEN.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={when === value ? "seg on" : "seg"}
+              aria-pressed={when === value}
+              onClick={() => setWhen(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </section>
+
       {error ? (
         <p className="error-text">{error}</p>
       ) : loading ? (
         <p className="muted">Loading events...</p>
       ) : events.length === 0 ? (
-        <p className="muted">No events match your search.</p>
+        <p className="muted">
+          Nothing matches yet. Try another category or date, or host the first one.
+        </p>
       ) : (
         <div className="event-grid">
           {events.map((ev) => (

@@ -76,7 +76,7 @@ const Admin = () => {
 
   return (
     <div className="page">
-      <h1>🛡 Admin panel</h1>
+      <h1>Admin panel</h1>
       <p className="muted page-sub">
         Remove events and comments that break the rules, and suspend repeat
         offenders.

@@ -75,7 +75,7 @@ const ChatBox = ({ eventId, withUserId }) => {
       </div>
       <div className="chat-list" ref={listRef}>
         {chat.messages.length === 0 && (
-          <p className="chat-empty">No messages yet. Say hello! 👋</p>
+          <p className="chat-empty">No messages yet. Say hello.</p>
         )}
         {chat.messages.map((m, i) => {
           const prev = chat.messages[i - 1];

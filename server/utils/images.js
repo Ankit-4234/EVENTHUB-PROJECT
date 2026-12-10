@@ -2,6 +2,7 @@
 // The website shrinks images before sending; this is the server-side safety net.
 export const MAX_QR_CHARS = 300_000;
 export const MAX_PROOF_CHARS = 450_000;
+export const MAX_BG_CHARS = 600_000; // event page background
 
 const SIGNATURES = {
   "image/png": (b) =>
