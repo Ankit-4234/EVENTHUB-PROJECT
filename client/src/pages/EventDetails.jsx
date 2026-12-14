@@ -19,6 +19,7 @@ import {
   googleCalendarUrl,
   csvCell,
 } from "../utils/format";
+import { t } from "../utils/i18n";
 
 const EventDetails = () => {
   const { id } = useParams();
@@ -68,14 +69,14 @@ const EventDetails = () => {
       .catch(() => {});
   }, [isOwner, id, event?.ticketsSold]);
 
-  if (notFound) return <p className="error-text page">Event not found.</p>;
-  if (!event) return <p className="muted page">Loading...</p>;
+  if (notFound) return <p className="error-text page">{t("Event not found.")}</p>;
+  if (!event) return <p className="muted page">{t("Loading...")}</p>;
 
   const { sold, left, unlimited, soldOut } = ticketInfo(event);
   const myStatus = event.myTicket?.status; // approved | pending | rejected
   const isPaid = event.ticketPrice > 0;
   const percent = unlimited ? 0 : Math.min((sold / event.capacity) * 100, 100);
-  const host = event.organizer?.name || "Unknown host";
+  const host = event.organizer?.name || t("Unknown host");
   const referral = localStorage.getItem(`ref:${id}`) || "";
   const hasBackground = event.backgroundVersion > 0;
   const shownDim = dim ?? event.backgroundDim ?? 35;
@@ -86,7 +87,7 @@ const EventDetails = () => {
     try {
       await api.post(`/events/${id}/tickets`, { ref: referral || undefined });
     } catch (err) {
-      setMsg(err.response?.data?.message || "Something went wrong");
+      setMsg(err.response?.data?.message || t("Something went wrong"));
     }
     await load(); // always refresh so the counts are correct
     setBusy(false);
@@ -94,17 +95,17 @@ const EventDetails = () => {
   const cancel = async () => {
     const question =
       myStatus === "pending"
-        ? "Cancel your request?"
+        ? t("Cancel your request?")
         : isPaid
-          ? "Cancel your ticket? If you already paid, ask the host for a refund."
-          : "Cancel your ticket? Your spot goes back to other people.";
+          ? t("Cancel your ticket? If you already paid, ask the host for a refund.")
+          : t("Cancel your ticket? Your spot goes back to other people.");
     if (!confirm(question)) return;
     setBusy(true);
     setMsg("");
     try {
       await api.delete(`/events/${id}/tickets`);
     } catch (err) {
-      setMsg(err.response?.data?.message || "Something went wrong");
+      setMsg(err.response?.data?.message || t("Something went wrong"));
     }
     await load();
     setBusy(false);
@@ -121,12 +122,12 @@ const EventDetails = () => {
         ),
       );
     } catch (err) {
-      setMsg(err.response?.data?.message || "Could not update check-in");
+      setMsg(err.response?.data?.message || t("Could not update check-in"));
     }
   };
   const exportCsv = () => {
     const rows = [
-      ["Name", "Ticket", "Claimed", "Referred by", "Checked in"],
+      ["Name", "Ticket", "Claimed", t("Referred by"), t("Checked in")],
       ...guests.map((g) => [
         g.name,
         g.code,
@@ -145,23 +146,23 @@ const EventDetails = () => {
   };
   const handleDelete = async () => {
     const question = isOwner
-      ? "Delete this event permanently?"
-      : "Delete this event as an admin? The host will be notified.";
+      ? t("Delete this event permanently?")
+      : t("Delete this event as an admin? The host will be notified.");
     if (!confirm(question)) return;
     try {
       await api.delete(`/events/${id}`);
       navigate(isOwner ? "/dashboard" : "/admin");
     } catch (err) {
-      setMsg(err.response?.data?.message || "Could not delete the event");
+      setMsg(err.response?.data?.message || t("Could not delete the event"));
     }
   };
   const removeBackgroundAsAdmin = async () => {
-    if (!confirm("Remove this event's background picture?")) return;
+    if (!confirm(t("Remove this event's background picture?"))) return;
     try {
       await api.delete(`/events/${id}/background`);
       await load();
     } catch (err) {
-      setMsg(err.response?.data?.message || "Could not remove the picture");
+      setMsg(err.response?.data?.message || t("Could not remove the picture"));
     }
   };
 
@@ -195,16 +196,16 @@ const EventDetails = () => {
               }}
             />
             <div className="side-card">
-              <h3 className="side-title">Hosted by</h3>
+              <h3 className="side-title">{t("Hosted by")}</h3>
               <div className="host-row">
                 <span className="avatar">{host.charAt(0).toUpperCase()}</span>
                 <strong>{host}</strong>
               </div>
             </div>
             <div className="side-card">
-              <h3 className="side-title">Going</h3>
+              <h3 className="side-title">{t("Going")}</h3>
               <p className="going-count">
-                {sold} {sold === 1 ? "person" : "people"}
+                {sold === 1 ? t("1 person") : t("{count} people", { count: sold })}
               </p>
             </div>
             <ShareBox event={event} user={user} myReferrals={event.myReferrals || 0} />
@@ -225,7 +226,7 @@ const EventDetails = () => {
           <section className="details-main sheet" style={categoryStyle(event.category)}>
             <p className="flyer-cat">
               <i className="cat-dot" aria-hidden="true" />
-              {event.category}
+              {t(event.category)}
             </p>
             <h1>{event.title}</h1>
 
@@ -244,7 +245,7 @@ const EventDetails = () => {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Add to Google Calendar
+                    {t("Add to Google Calendar")}
                   </a>
                 </div>
               </div>
@@ -260,7 +261,7 @@ const EventDetails = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Open map or meeting link
+                      {t("Open map or meeting link")}
                     </a>
                   )}
                 </div>
@@ -270,20 +271,20 @@ const EventDetails = () => {
             {/* ---------- tickets ---------- */}
             <div className="ticket-box">
               <div className="ticket-box-head">
-                <h3>Tickets</h3>
+                <h3>{t("Tickets")}</h3>
                 <span className="price-chip big">{formatPrice(event.ticketPrice)}</span>
               </div>
 
               <p className="ticket-count">
                 {unlimited ? (
                   <>
-                    <strong>{sold}</strong> claimed, no limit
+                    {t("{sold} claimed, no limit", { sold })}
                   </>
                 ) : (
                   <>
-                    <strong>{sold}</strong> of <strong>{event.capacity}</strong> claimed,{" "}
+                    {t("{sold} of {capacity} claimed", { sold, capacity: event.capacity })},{" "}
                     <span className={soldOut ? "spots-full" : "spots-left"}>
-                      {soldOut ? "sold out" : `${left} left`}
+                      {soldOut ? t("sold out") : t("{left} left", { left })}
                     </span>
                   </>
                 )}
@@ -292,7 +293,7 @@ const EventDetails = () => {
                 <div
                   className="meter"
                   role="progressbar"
-                  aria-label="Tickets claimed"
+                  aria-label={t("Tickets claimed")}
                   aria-valuenow={sold}
                   aria-valuemin={0}
                   aria-valuemax={event.capacity}
@@ -310,47 +311,48 @@ const EventDetails = () => {
                       className="btn-accent"
                       onClick={() => navigate(`/edit/${id}`)}
                     >
-                      Edit event
+                      {t("Edit event")}
                     </button>
                     <button className="btn-ghost" onClick={handleDelete}>
-                      Delete
+                      {t("Delete")}
                     </button>
                   </div>
                   {event.pendingCount > 0 && (
                     <Link className="pending-link" to="/dashboard?tab=requests">
-                      {event.pendingCount} payment{" "}
-                      {event.pendingCount === 1 ? "request is" : "requests are"} waiting
-                      for you
+                      {event.pendingCount === 1
+                        ? t("1 payment request is waiting for you")
+                        : t("{count} payment requests are waiting for you", {
+                            count: event.pendingCount,
+                          })}
                     </Link>
                   )}
                 </>
               ) : myStatus === "approved" ? (
                 <div className="my-ticket">
-                  <p className="my-ticket-title">You're going</p>
+                  <p className="my-ticket-title">{t("You're going")}</p>
                   <p className="my-ticket-code">{event.myTicket.code}</p>
-                  <p className="muted">Show this code at the entrance.</p>
+                  <p className="muted">{t("Show this code at the entrance.")}</p>
                   <button className="btn-ghost" onClick={cancel} disabled={busy}>
-                    Cancel ticket
+                    {t("Cancel ticket")}
                   </button>
                 </div>
               ) : myStatus === "pending" ? (
                 <div className="my-ticket pending">
-                  <p className="my-ticket-title">Request sent</p>
+                  <p className="my-ticket-title">{t("Request sent")}</p>
                   <p className="muted">
-                    The host will check your payment and approve your ticket. You'll
-                    get a notification. You can message the host below.
+                    {t("The host will check your payment and approve your ticket. You'll get a notification. You can message the host below.")}
                   </p>
                   <button className="btn-ghost" onClick={cancel} disabled={busy}>
-                    Cancel request
+                    {t("Cancel request")}
                   </button>
                 </div>
               ) : !user ? (
                 <button className="btn-accent wide" onClick={() => navigate("/login")}>
-                  Log in to get a ticket
+                  {t("Log in to get a ticket")}
                 </button>
               ) : soldOut ? (
                 <button className="btn-disabled wide" disabled>
-                  Sold out
+                  {t("Sold out")}
                 </button>
               ) : isPaid ? (
                 <PaymentRequest
@@ -366,11 +368,11 @@ const EventDetails = () => {
                   disabled={busy}
                   onClick={claimFree}
                 >
-                  {busy ? "Getting your ticket..." : "Get free ticket"}
+                  {busy ? t("Getting your ticket...") : t("Get free ticket")}
                 </button>
               )}
               {!isOwner && !myStatus && (
-                <p className="hint">One ticket per person.</p>
+                <p className="hint">{t("One ticket per person.")}</p>
               )}
             </div>
 
@@ -382,7 +384,7 @@ const EventDetails = () => {
                   onClick={() => setChatOpen((open) => !open)}
                 >
                   <Icon name="chat" size={17} />
-                  {chatOpen ? "Hide chat" : "Message the host"}
+                  {chatOpen ? t("Hide chat") : t("Message the host")}
                 </button>
                 {chatOpen && <ChatBox eventId={id} />}
               </div>
@@ -392,34 +394,36 @@ const EventDetails = () => {
             {isAdmin && !isOwner && (
               <div className="admin-bar">
                 <span>
-                  <Icon name="shield" size={16} /> Admin tools
+                  <Icon name="shield" size={16} /> {t("Admin tools")}
                 </span>
                 <div className="admin-bar-actions">
                   {hasBackground && (
                     <button className="btn-ghost small" onClick={removeBackgroundAsAdmin}>
-                      Remove background
+                      {t("Remove background")}
                     </button>
                   )}
                   <button className="btn-danger small" onClick={handleDelete}>
-                    Delete event
+                    {t("Delete event")}
                   </button>
                 </div>
               </div>
             )}
 
-            <h2 className="section-title">About this event</h2>
+            <h2 className="section-title">{t("About this event")}</h2>
             <p className="event-description">{event.description}</p>
 
             {/* ---------- host-only guest list ---------- */}
             {isOwner && (
               <div className="guest-list">
                 <h2 className="section-title">
-                  Guest list: {guests.filter((g) => g.checkedIn).length} of{" "}
-                  {guests.length} checked in
+                  {t("Guest list: {done} of {total} checked in", {
+                    done: guests.filter((g) => g.checkedIn).length,
+                    total: guests.length,
+                  })}
                 </h2>
                 {topReferrers.length > 0 && (
                   <p className="top-referrers">
-                    Top referrers:{" "}
+                    {t("Top referrers:")}{" "}
                     {topReferrers
                       .slice(0, 5)
                       .map(([name, n]) => `${name} (${n})`)
@@ -428,21 +432,21 @@ const EventDetails = () => {
                 )}
                 {guests.length > 0 && (
                   <button className="btn-ghost small" onClick={exportCsv}>
-                    Export CSV
+                    {t("Export CSV")}
                   </button>
                 )}
                 {guests.length === 0 ? (
-                  <p className="muted">No tickets claimed yet.</p>
+                  <p className="muted">{t("No tickets claimed yet.")}</p>
                 ) : (
                   <div className="table-wrap">
                     <table>
                       <thead>
                         <tr>
-                          <th>Name</th>
-                          <th>Ticket</th>
-                          <th>Referred by</th>
-                          <th>Claimed</th>
-                          <th>Check-in</th>
+                          <th>{t("Name")}</th>
+                          <th>{t("Ticket")}</th>
+                          <th>{t("Referred by")}</th>
+                          <th>{t("Claimed")}</th>
+                          <th>{t("Check-in")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -459,7 +463,7 @@ const EventDetails = () => {
                                 }
                                 onClick={() => toggleCheckIn(g)}
                               >
-                                {g.checkedIn ? "Checked in" : "Check in"}
+                                {g.checkedIn ? t("Checked in") : t("Check in")}
                               </button>
                             </td>
                           </tr>

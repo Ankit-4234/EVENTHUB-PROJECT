@@ -9,6 +9,7 @@ import {
   DEFAULT_IMAGE,
 } from "../utils/format";
 import Icon from "./Icon";
+import { t } from "../utils/i18n";
 
 // A small, steady tilt per event (from its id), like flyers pinned by hand.
 const tiltFor = (id = "") => ((parseInt(id.slice(-2), 16) % 5) - 2) * 0.5;
@@ -43,13 +44,13 @@ const EventCard = ({ event }) => {
       <div className="flyer-body">
         <p className="flyer-cat">
           <i className="cat-dot" aria-hidden="true" />
-          {event.category}
+          {t(event.category)}
         </p>
         <h3>{event.title}</h3>
         <p className="flyer-meta">
           <Icon name="clock" size={15} />
           {formatTimeRange(event.time, event.endTime)}
-          {multiDay && ` until ${formatDate(event.endDate)}`}
+          {multiDay && ` ${t("until {date}", { date: formatDate(event.endDate) })}`}
         </p>
         <p className="flyer-meta">
           <Icon name="pin" size={15} />
@@ -62,15 +63,15 @@ const EventCard = ({ event }) => {
           </p>
         )}
         {event.myTicketStatus === "pending" && (
-          <p className="ticket-status pending">Waiting for host approval</p>
+          <p className="ticket-status pending">{t("Waiting for host approval")}</p>
         )}
         {event.myTicketStatus === "rejected" && (
-          <p className="ticket-status rejected">Payment rejected</p>
+          <p className="ticket-status rejected">{t("Payment rejected")}</p>
         )}
         <div className="flyer-foot">
           <span className="price">{formatPrice(event.ticketPrice)}</span>
           <span className={soldOut ? "spots-full" : "spots-left"}>
-            {left === null ? "Open entry" : soldOut ? "Sold out" : `${left} left`}
+            {left === null ? t("Open entry") : soldOut ? t("Sold out") : t("{left} left", { left })}
           </span>
         </div>
       </div>

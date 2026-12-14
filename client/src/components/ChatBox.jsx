@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import api from "../utils/api";
 import { timeAgo } from "../utils/format";
+import { t } from "../utils/i18n";
 
 // Messages from the same person within 5 minutes are grouped together
 const sameGroup = (a, b) =>
@@ -24,7 +25,7 @@ const ChatBox = ({ eventId, withUserId }) => {
       setChat(data);
       window.dispatchEvent(new Event("eventhub-counts")); // refresh navbar badge
     } catch (err) {
-      setError(err.response?.data?.message || "Could not load messages");
+      setError(err.response?.data?.message || t("Could not load messages"));
     }
   }, [eventId, withUserId]);
 
@@ -55,13 +56,13 @@ const ChatBox = ({ eventId, withUserId }) => {
       setText("");
       await load();
     } catch (err) {
-      setError(err.response?.data?.message || "Could not send your message");
+      setError(err.response?.data?.message || t("Could not send your message"));
     }
     setSending(false);
   };
 
   if (!chat) {
-    return error ? <p className="error-text">{error}</p> : <p className="muted">Loading chat...</p>;
+    return error ? <p className="error-text">{error}</p> : <p className="muted">{t("Loading chat...")}</p>;
   }
   const initial = chat.with.name.charAt(0).toUpperCase();
   return (
@@ -75,7 +76,7 @@ const ChatBox = ({ eventId, withUserId }) => {
       </div>
       <div className="chat-list" ref={listRef}>
         {chat.messages.length === 0 && (
-          <p className="chat-empty">No messages yet. Say hello.</p>
+          <p className="chat-empty">{t("No messages yet. Say hello.")}</p>
         )}
         {chat.messages.map((m, i) => {
           const prev = chat.messages[i - 1];
@@ -101,14 +102,14 @@ const ChatBox = ({ eventId, withUserId }) => {
       {error && <p className="error-text">{error}</p>}
       <form className="chat-form" onSubmit={send}>
         <input
-          aria-label="Write a message"
+          aria-label={t("Write a message")}
           maxLength={500}
-          placeholder="Message..."
+          placeholder={t("Message...")}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
         <button className="chat-send" type="submit" disabled={sending || !text.trim()}>
-          Send
+          {t("Send")}
         </button>
       </form>
     </div>

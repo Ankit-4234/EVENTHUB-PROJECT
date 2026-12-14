@@ -29,6 +29,16 @@ A full-stack MERN event management platform — organizers create and run events
 - **Guided event form** — labelled fields with hints, date and time pickers, character counter and live cover-image preview
 - **Authentication** — register/login with hashed passwords and JWT-based sessions; only an event's organizer can edit or delete it
 
+## Settings and languages
+
+The person icon in the navbar opens a menu with Settings, Help and FAQ, Privacy policy, Terms of use, quick theme and language switches and Log out.
+
+- **Theme:** light, dark, or match the device. **Text size:** normal or large. **Language:** English or Nepali (नेपाली). All three are saved in the browser, so they work without an account.
+- **Account (logged in):** change your name, change your password (other devices are logged out), log out of all other devices, switch notification emails on or off.
+- **Translations** live in `client/src/locales/ne.js`. The English text is the key, so a missing Nepali string just shows in English. Event names and descriptions stay in whatever language the host wrote. Server error messages and the admin panel are English only.
+- **Link previews:** `client/index.html` has the Open Graph tags and `client/public/og-image.png` is the 1200x630 picture shown when the site is shared. If your site address changes, update the two `eventhub-project-two.vercel.app` addresses in `index.html`.
+- **Legal pages:** the text is in `client/src/content/legal.js` and the contact address in `client/src/config.js`. They are plain-language pages for a student project, so have them reviewed before relying on them for a real business.
+
 ## Design
 
 The interface is a "flyer wall": a flag-blue wall, events as flyers pinned to it, and prayer-flag bunting under the header. Each category has its own flag colour (the colour is information, used on cards, filters and the event page). Headlines use Archivo (condensed), body text uses Mukta, which also covers Devanagari for Nepali event titles. Icons are drawn in `client/src/components/Icon.jsx`.
@@ -96,6 +106,9 @@ EventHub/
 | POST | `/api/events/:id/tickets` | Get your ticket (one per person) *(auth required)* |
 | DELETE | `/api/events/:id/tickets` | Cancel your ticket *(auth required)* |
 | GET | `/api/events/:id/guests` | Approved guests with referrer and check-in *(host only)* |
+| PATCH | `/api/auth/profile` | `{name}` change your name *(auth required)* |
+| POST | `/api/auth/change-password` | `{currentPassword, newPassword}`, returns a fresh token *(auth required)* |
+| POST | `/api/auth/logout-all` | Log out every other device *(auth required)* |
 | GET | `/api/events/:id/background` | The event page background image (public, cached) |
 | PUT | `/api/events/:id/background` | `{image?, dim?}` set picture and/or darkness *(host only)* |
 | DELETE | `/api/events/:id/background` | Remove the picture *(host or admin)* |

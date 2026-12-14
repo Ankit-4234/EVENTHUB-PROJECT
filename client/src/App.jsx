@@ -15,6 +15,11 @@ import Dashboard from "./pages/Dashboard";
 import Notifications from "./pages/Notifications";
 import Messages from "./pages/Messages";
 import Admin from "./pages/Admin";
+import Settings from "./pages/Settings";
+import Faq from "./pages/Faq";
+import Privacy from "./pages/Privacy";
+import Terms from "./pages/Terms";
+import SiteFooter from "./components/SiteFooter";
 
 function App() {
   return (
@@ -49,6 +54,10 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/faq" element={<Faq />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route
@@ -76,9 +85,7 @@ function App() {
           }
         />
       </Routes>
-      <footer className="footer">
-        EventHub · Built by Ankit Wosti with the MERN stack
-      </footer>
+      <SiteFooter />
     </AuthProvider>
   );
 }

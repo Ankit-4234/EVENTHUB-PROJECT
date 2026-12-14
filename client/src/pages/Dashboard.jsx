@@ -4,6 +4,7 @@ import api from "../utils/api";
 import EventCard from "../components/EventCard";
 import { formatPrice, timeAgo } from "../utils/format";
 import Icon from "../components/Icon";
+import { t } from "../utils/i18n";
 
 const Dashboard = () => {
   const [params] = useSearchParams();
@@ -29,7 +30,7 @@ const Dashboard = () => {
         setAttending(a.data);
         setRequests(r.data);
       })
-      .catch(() => setError("Could not load your dashboard."));
+      .catch(() => setError(t("Could not load your dashboard.")));
   useEffect(() => {
     loadAll();
   }, []);
@@ -40,16 +41,16 @@ const Dashboard = () => {
       const { data } = await api.get(`/events/${r.eventId}/requests/${r.id}/proof`);
       setProofs((p) => ({ ...p, [r.id]: data.paymentProof }));
     } catch (err) {
-      setError(err.response?.data?.message || "Could not load the screenshot");
+      setError(err.response?.data?.message || t("Could not load the screenshot"));
     }
   };
   const decide = async (r, action) => {
     let reason = "";
     if (action === "approve") {
-      if (!confirm(`Accept ${r.name}'s payment and give them a ticket?`)) return;
+      if (!confirm(t("Accept {name}'s payment and give them a ticket?", { name: r.name }))) return;
     } else {
       const answer = prompt(
-        `Reject ${r.name}'s request? You can add a short reason (optional):`,
+        t("Reject {name}'s request? You can add a short reason (optional):", { name: r.name }),
       );
       if (answer === null) return; // cancelled
       reason = answer;
@@ -60,7 +61,7 @@ const Dashboard = () => {
       await api.patch(`/events/${r.eventId}/requests/${r.id}`, { action, reason });
       await loadAll();
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      setError(err.response?.data?.message || t("Something went wrong"));
       await loadAll();
     }
     setBusyId("");
@@ -69,25 +70,25 @@ const Dashboard = () => {
   const list = tab === "hosting" ? hosting : attending;
   return (
     <div className="page">
-      <h1>Your dashboard</h1>
+      <h1>{t("Your dashboard")}</h1>
       <div className="tab-bar">
         <button
           className={tab === "hosting" ? "tab active" : "tab"}
           onClick={() => setTab("hosting")}
         >
-          Hosting ({hosting.length})
+          {t("Hosting ({count})", { count: hosting.length })}
         </button>
         <button
           className={tab === "attending" ? "tab active" : "tab"}
           onClick={() => setTab("attending")}
         >
-          My tickets ({attending.length})
+          {t("My tickets ({count})", { count: attending.length })}
         </button>
         <button
           className={tab === "requests" ? "tab active" : "tab"}
           onClick={() => setTab("requests")}
         >
-          Pending payments
+          {t("Pending payments")}
           {requests.length > 0 && <span className="badge inline">{requests.length}</span>}
         </button>
       </div>
@@ -96,8 +97,7 @@ const Dashboard = () => {
       {tab === "requests" ? (
         requests.length === 0 ? (
           <p className="muted">
-            No payments waiting. When someone pays for a ticket to your event, it
-            shows up here for you to check.
+            {t("No payments waiting. When someone pays for a ticket to your event, it shows up here for you to check.")}
           </p>
         ) : (
           <div className="request-list">
@@ -113,19 +113,19 @@ const Dashboard = () => {
                   </div>
                   <span className="price-chip big">{formatPrice(r.price)}</span>
                 </div>
-                {r.reference && <p className="muted">Reference: {r.reference}</p>}
-                {r.referredBy && <p className="muted">Referred by {r.referredBy}</p>}
+                {r.reference && <p className="muted">{t("Reference:")} {r.reference}</p>}
+                {r.referredBy && <p className="muted">{t("Referred by {name}", { name: r.referredBy })}</p>}
 
                 {proofs[r.id] ? (
                   <img
                     className="proof-thumb"
                     src={proofs[r.id]}
-                    alt={`Payment screenshot from ${r.name}`}
+                    alt={t("Payment screenshot from {name}", { name: r.name })}
                     onClick={() => setZoom(proofs[r.id])}
                   />
                 ) : (
                   <button className="btn-ghost small" onClick={() => viewProof(r)}>
-                    View payment screenshot
+                    {t("View payment screenshot")}
                   </button>
                 )}
 
@@ -135,20 +135,20 @@ const Dashboard = () => {
                     disabled={busyId === r.id}
                     onClick={() => decide(r, "approve")}
                   >
-                    Accept & give ticket
+                    {t("Accept & give ticket")}
                   </button>
                   <button
                     className="btn-danger small"
                     disabled={busyId === r.id}
                     onClick={() => decide(r, "reject")}
                   >
-                    Reject
+                    {t("Reject")}
                   </button>
                   <Link
                     className="btn-ghost small"
                     to={`/messages?event=${r.eventId}&with=${r.userId}`}
                   >
-                    <Icon name="chat" size={15} /> Message
+                    <Icon name="chat" size={15} /> {t("Message")}
                   </Link>
                 </div>
               </div>
@@ -158,8 +158,8 @@ const Dashboard = () => {
       ) : list.length === 0 ? (
         <p className="muted">
           {tab === "hosting"
-            ? "You haven't hosted any events yet."
-            : "You don't have any tickets yet."}
+            ? t("You haven't hosted any events yet.")
+            : t("You don't have any tickets yet.")}
         </p>
       ) : (
         <div className="event-grid">
@@ -174,8 +174,8 @@ const Dashboard = () => {
 
       {zoom && (
         <div className="lightbox" onClick={() => setZoom("")}>
-          <img src={zoom} alt="Payment screenshot" />
-          <p>Click anywhere to close</p>
+          <img src={zoom} alt={t("Payment screenshot")} />
+          <p>{t("Click anywhere to close")}</p>
         </div>
       )}
     </div>

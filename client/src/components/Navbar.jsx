@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useT } from "../context/SettingsContext";
 import api from "../utils/api";
 import Icon from "./Icon";
+import Logo from "./Logo";
+import AccountMenu from "./AccountMenu";
 
 const Navbar = () => {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
+  const t = useT();
   const location = useLocation();
   const [counts, setCounts] = useState({ notifications: 0, messages: 0 });
 
@@ -42,24 +45,22 @@ const Navbar = () => {
     <header className="site-header">
       <nav className="navbar" aria-label="Main">
         <Link to="/" className="brand">
-          <svg className="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 4h18l-9 17Z" />
-          </svg>
+          <Logo size={36} />
           eventhub
         </Link>
         <div className="nav-links">
           {user ? (
             <>
-              <NavLink to="/dashboard">Dashboard</NavLink>
+              <NavLink to="/dashboard">{t("Dashboard")}</NavLink>
               <NavLink to="/messages" className="nav-icon">
                 <Icon name="chat" size={17} />
-                Messages
+                {t("Messages")}
                 {badge(counts.messages)}
               </NavLink>
               <NavLink
                 to="/notifications"
                 className="nav-icon"
-                aria-label="Notifications"
+                aria-label={t("Notifications")}
               >
                 <Icon name="bell" size={17} />
                 {badge(counts.notifications)}
@@ -67,30 +68,22 @@ const Navbar = () => {
               {user.role === "admin" && (
                 <NavLink to="/admin" className="nav-icon">
                   <Icon name="shield" size={17} />
-                  Admin
+                  {t("Admin")}
                 </NavLink>
               )}
               <Link to="/create" className="btn-accent small">
-                Host an event
+                {t("Host an event")}
               </Link>
-              <button
-                className="btn-ghost small"
-                onClick={() => {
-                  logout();
-                  navigate("/");
-                }}
-              >
-                Log out
-              </button>
             </>
           ) : (
             <>
-              <NavLink to="/login">Log in</NavLink>
+              <NavLink to="/login">{t("Log in")}</NavLink>
               <Link to="/register" className="btn-accent small">
-                Sign up
+                {t("Sign up")}
               </Link>
             </>
           )}
+          <AccountMenu />
         </div>
       </nav>
       <div className="bunting" aria-hidden="true" />

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../utils/api";
+import { t } from "../utils/i18n";
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState("");
@@ -16,7 +17,7 @@ const ForgotPassword = () => {
       const { data } = await api.post("/auth/forgot-password", { email });
       setDone(data.message);
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong. Try again.");
+      setError(err.response?.data?.message || t("Something went wrong. Try again."));
     }
     setBusy(false);
   };
@@ -24,40 +25,39 @@ const ForgotPassword = () => {
   return (
     <div className="auth-page">
       <form className="auth-card" onSubmit={submit}>
-        <h2>Forgot your password?</h2>
+        <h2>{t("Forgot your password?")}</h2>
         {done ? (
           <>
             <p className="success-text">{done}</p>
             <p className="muted">
-              The link works for 1 hour. If you don't see the email, check your
-              spam folder.
+              {t("The link works for 1 hour. If you don't see the email, check your spam folder.")}
             </p>
           </>
         ) : (
           <>
             <p className="muted">
-              Enter your email and we'll send you a link to choose a new password.
+              {t("Enter your email and we'll send you a link to choose a new password.")}
             </p>
             {error && <p className="error-text">{error}</p>}
             <div className="field">
-              <label htmlFor="email">Email</label>
+              <label htmlFor="email">{t("Email")}</label>
               <input
                 id="email"
                 type="email"
                 autoComplete="email"
-                placeholder="you@example.com"
+                placeholder={t("you@example.com")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
             </div>
             <button className="btn-accent" type="submit" disabled={busy}>
-              {busy ? "Sending..." : "Send reset link"}
+              {busy ? t("Sending...") : t("Send reset link")}
             </button>
           </>
         )}
         <p className="muted">
-          <Link to="/login">Back to log in</Link>
+          <Link to="/login">{t("Back to log in")}</Link>
         </p>
       </form>
     </div>

@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import api from "../utils/api";
 import EventForm from "../components/EventForm";
+import { t } from "../utils/i18n";
 
 const CreateEvent = () => {
   const navigate = useNavigate();
@@ -10,11 +11,11 @@ const CreateEvent = () => {
   };
   return (
     <div className="page form-page">
-      <h1>Host an event</h1>
+      <h1>{t("Host an event")}</h1>
       <p className="muted page-sub">
-        Fill in the details below. Anything marked optional can be skipped.
+        {t("Fill in the details below. Anything marked optional can be skipped.")}
       </p>
-      <EventForm onSubmit={create} submitLabel="Publish event" />
+      <EventForm onSubmit={create} submitLabel={t("Publish event")} />
     </div>
   );
 };

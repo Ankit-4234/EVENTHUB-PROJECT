@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import api from "../utils/api";
 import EventForm from "../components/EventForm";
 import { toTimeInput } from "../utils/format";
+import { t } from "../utils/i18n";
 
 const EditEvent = () => {
   const { id } = useParams();
@@ -42,7 +43,7 @@ const EditEvent = () => {
           ...payment,
         });
       } catch {
-        setLoadError("Could not load this event.");
+        setLoadError(t("Could not load this event."));
       }
     };
     load();
@@ -54,15 +55,15 @@ const EditEvent = () => {
   };
 
   if (loadError) return <p className="error-text page">{loadError}</p>;
-  if (!initial) return <p className="muted page">Loading...</p>;
+  if (!initial) return <p className="muted page">{t("Loading...")}</p>;
   return (
     <div className="page form-page">
-      <h1>Edit event</h1>
-      <p className="muted page-sub">Update the details and save your changes.</p>
+      <h1>{t("Edit event")}</h1>
+      <p className="muted page-sub">{t("Update the details and save your changes.")}</p>
       <EventForm
         initial={initial}
         onSubmit={save}
-        submitLabel="Save changes"
+        submitLabel={t("Save changes")}
         allowPastDate
       />
     </div>

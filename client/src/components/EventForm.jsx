@@ -2,6 +2,7 @@ import { useState } from "react";
 import { todayISO, isHttpUrl, DEFAULT_IMAGE, CURRENCY } from "../utils/format";
 import { fileToDataUrl, MAX_QR_CHARS } from "../utils/image";
 import Icon from "./Icon";
+import { t } from "../utils/i18n";
 
 export const categories = [
   "Music",
@@ -76,26 +77,26 @@ const EventForm = ({
   const submit = async (e) => {
     e.preventDefault();
     setError("");
-    if (!form.date) return setError("Please pick the event date.");
-    if (!form.time) return setError("Please set the start time.");
+    if (!form.date) return setError(t("Please pick the event date."));
+    if (!form.time) return setError(t("Please set the start time."));
     if (!allowPastDate && form.date < todayISO()) {
-      return setError("The event date can't be in the past.");
+      return setError(t("The event date can't be in the past."));
     }
     const endDate = form.endDate || form.date;
     if (endDate < form.date) {
-      return setError("The end date can't be before the start date.");
+      return setError(t("The end date can't be before the start date."));
     }
     if (endDate === form.date && form.endTime && form.endTime <= form.time) {
-      return setError("The end time must be after the start time.");
+      return setError(t("The end time must be after the start time."));
     }
     if (form.locationUrl.trim() && !isHttpUrl(form.locationUrl.trim())) {
-      return setError("The location link must start with http:// or https://");
+      return setError(t("The location link must start with http:// or https://"));
     }
     if (form.image.trim() && !isHttpUrl(form.image.trim())) {
-      return setError("The cover image link must start with http:// or https://");
+      return setError(t("The cover image link must start with http:// or https://"));
     }
     if (isPaid && !qr) {
-      return setError("Paid events need a payment QR image. Please add yours.");
+      return setError(t("Paid events need a payment QR image. Please add yours."));
     }
     setSaving(true);
     try {
@@ -117,7 +118,7 @@ const EventForm = ({
         ...(isPaid && qrChanged ? { paymentQr: qr } : {}),
       });
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong. Try again.");
+      setError(err.response?.data?.message || t("Something went wrong. Try again."));
       setSaving(false);
     }
   };
@@ -133,10 +134,10 @@ const EventForm = ({
       )}
 
       <div className="field">
-        <label htmlFor="title">Event name</label>
+        <label htmlFor="title">{t("Event name")}</label>
         <input
           id="title"
-          placeholder="e.g. Kathmandu React Meetup"
+          placeholder={t("e.g. Kathmandu React Meetup")}
           maxLength={100}
           value={form.title}
           onChange={set("title")}
@@ -145,33 +146,33 @@ const EventForm = ({
       </div>
 
       <div className="field">
-        <label htmlFor="description">About this event</label>
+        <label htmlFor="description">{t("About this event")}</label>
         <textarea
           id="description"
-          placeholder="What is this event about? Who is it for? What should people bring?"
+          placeholder={t("What is this event about? Who is it for? What should people bring?")}
           maxLength={2000}
           value={form.description}
           onChange={set("description")}
           required
         />
-        <span className="hint">{form.description.length}/2000 characters</span>
+        <span className="hint">{t("{count}/2000 characters", { count: form.description.length })}</span>
       </div>
 
       <div className="field">
-        <label htmlFor="category">Category</label>
+        <label htmlFor="category">{t("Category")}</label>
         <select id="category" value={form.category} onChange={set("category")}>
           {categories.map((c) => (
             <option key={c} value={c}>
-              {c}
+              {t(c)}
             </option>
           ))}
         </select>
       </div>
 
-      <h3 className="form-section">When</h3>
+      <h3 className="form-section">{t("When")}</h3>
       <div className="form-row">
         <div className="field">
-          <label htmlFor="date">Start date</label>
+          <label htmlFor="date">{t("Start date")}</label>
           <input
             id="date"
             type="date"
@@ -182,7 +183,7 @@ const EventForm = ({
           />
         </div>
         <div className="field">
-          <label htmlFor="time">Start time</label>
+          <label htmlFor="time">{t("Start time")}</label>
           <input
             id="time"
             type="time"
@@ -194,7 +195,7 @@ const EventForm = ({
       </div>
       <div className="form-row">
         <div className="field">
-          <label htmlFor="endDate">End date</label>
+          <label htmlFor="endDate">{t("End date")}</label>
           <input
             id="endDate"
             type="date"
@@ -202,11 +203,11 @@ const EventForm = ({
             value={form.endDate}
             onChange={setEndDate}
           />
-          <span className="hint">Same as the start date for a one-day event.</span>
+          <span className="hint">{t("Same as the start date for a one-day event.")}</span>
         </div>
         <div className="field">
           <label htmlFor="endTime">
-            End time <span className="optional">(optional)</span>
+            {t("End time")} <span className="optional">{t("(optional)")}</span>
           </label>
           <input
             id="endTime"
@@ -217,12 +218,12 @@ const EventForm = ({
         </div>
       </div>
 
-      <h3 className="form-section">Where</h3>
+      <h3 className="form-section">{t("Where")}</h3>
       <div className="field">
-        <label htmlFor="location">Location</label>
+        <label htmlFor="location">{t("Location")}</label>
         <input
           id="location"
-          placeholder="e.g. Patan Dhoka, Lalitpur or Online"
+          placeholder={t("e.g. Patan Dhoka, Lalitpur or Online")}
           maxLength={200}
           value={form.location}
           onChange={set("location")}
@@ -231,24 +232,24 @@ const EventForm = ({
       </div>
       <div className="field">
         <label htmlFor="locationUrl">
-          Location link <span className="optional">(optional)</span>
+          {t("Location link")} <span className="optional">{t("(optional)")}</span>
         </label>
         <input
           id="locationUrl"
           type="url"
-          placeholder="https://maps.google.com/... or a Zoom / Meet link"
+          placeholder={t("https://maps.google.com/... or a Zoom / Meet link")}
           value={form.locationUrl}
           onChange={set("locationUrl")}
         />
         <span className="hint">
-          A map pin or a virtual meeting link. Shown as a button on the event page.
+          {t("A map pin or a virtual meeting link. Shown as a button on the event page.")}
         </span>
       </div>
 
-      <h3 className="form-section">Tickets</h3>
+      <h3 className="form-section">{t("Tickets")}</h3>
       <div className="form-row">
         <div className="field">
-          <label htmlFor="ticketPrice">Ticket price ({CURRENCY.trim()})</label>
+          <label htmlFor="ticketPrice">{t("Ticket price ({currency})", { currency: CURRENCY.trim() })}</label>
           <input
             id="ticketPrice"
             type="number"
@@ -256,10 +257,10 @@ const EventForm = ({
             value={form.ticketPrice}
             onChange={set("ticketPrice")}
           />
-          <span className="hint">0 = free. Free tickets are given instantly.</span>
+          <span className="hint">{t("0 = free. Free tickets are given instantly.")}</span>
         </div>
         <div className="field">
-          <label htmlFor="capacity">Tickets available</label>
+          <label htmlFor="capacity">{t("Tickets available")}</label>
           <input
             id="capacity"
             type="number"
@@ -267,21 +268,20 @@ const EventForm = ({
             value={form.capacity}
             onChange={set("capacity")}
           />
-          <span className="hint">0 = unlimited. One ticket per person.</span>
+          <span className="hint">{t("0 = unlimited. One ticket per person.")}</span>
         </div>
       </div>
 
       {isPaid && (
         <div className="payment-setup">
           <p className="payment-title">
-            <Icon name="card" size={18} /> How attendees pay you
+            <Icon name="card" size={18} /> {t("How attendees pay you")}
           </p>
           <p className="hint">
-            Attendees scan your QR, pay, then upload a screenshot. You check
-            the payment and accept or reject each request from your dashboard.
+            {t("Attendees scan your QR, pay, then upload a screenshot. You check the payment and accept or reject each request from your dashboard.")}
           </p>
           <div className="field">
-            <label htmlFor="paymentQr">Payment QR image (required)</label>
+            <label htmlFor="paymentQr">{t("Payment QR image (required)")}</label>
             <input
               id="paymentQr"
               type="file"
@@ -289,19 +289,19 @@ const EventForm = ({
               onChange={onQrFile}
             />
             <span className="hint">
-              Your eSewa, Khalti, bank or other payment QR. PNG or JPG.
+              {t("Your eSewa, Khalti, bank or other payment QR. PNG or JPG.")}
             </span>
-            {qr && <img className="qr-preview" src={qr} alt="Your payment QR" />}
+            {qr && <img className="qr-preview" src={qr} alt={t("Your payment QR")} />}
           </div>
           <div className="field">
             <label htmlFor="paymentNote">
-              Payment instructions <span className="optional">(optional)</span>
+              {t("Payment instructions")} <span className="optional">{t("(optional)")}</span>
             </label>
             <textarea
               id="paymentNote"
               className="short"
               maxLength={300}
-              placeholder="e.g. eSewa ID 98XXXXXXXX (Ankit Wosti). Write your name in the remarks."
+              placeholder={t("e.g. eSewa ID 98XXXXXXXX (Ankit Wosti). Write your name in the remarks.")}
               value={form.paymentNote}
               onChange={set("paymentNote")}
             />
@@ -309,15 +309,15 @@ const EventForm = ({
         </div>
       )}
 
-      <h3 className="form-section">Cover photo</h3>
+      <h3 className="form-section">{t("Cover photo")}</h3>
       <div className="field">
         <label htmlFor="image">
-          Image link <span className="optional">(optional)</span>
+          {t("Image link")} <span className="optional">{t("(optional)")}</span>
         </label>
         <input
           id="image"
           type="url"
-          placeholder="https://example.com/banner.jpg"
+          placeholder={t("https://example.com/banner.jpg")}
           value={form.image}
           onChange={(e) => {
             setImageBroken(false);
@@ -325,23 +325,23 @@ const EventForm = ({
           }}
         />
         <span className="hint">
-          Leave empty to use the default "You are invited" cover.
+          {t("Leave empty to use the default \"You are invited\" cover.")}
         </span>
         <img
           className="image-preview"
           src={previewSrc}
-          alt="Cover preview"
+          alt={t("Cover preview")}
           onError={() => setImageBroken(true)}
         />
         {form.image && imageBroken && (
           <span className="hint warn">
-            Couldn't load that image. Check the link.
+            {t("Couldn't load that image. Check the link.")}
           </span>
         )}
       </div>
 
       <button className="btn-accent" type="submit" disabled={saving}>
-        {saving ? "Saving..." : submitLabel}
+        {saving ? t("Saving...") : submitLabel}
       </button>
     </form>
   );

@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import api from "../utils/api";
 import ChatBox from "../components/ChatBox";
 import { timeAgo } from "../utils/format";
+import { t } from "../utils/i18n";
 
 const Messages = () => {
   const [params] = useSearchParams();
@@ -19,7 +20,7 @@ const Messages = () => {
     api
       .get("/messages/threads")
       .then(({ data }) => setThreads(data))
-      .catch(() => setError("Could not load your messages."));
+      .catch(() => setError(t("Could not load your messages.")));
   useEffect(() => {
     loadThreads();
     const timer = setInterval(() => {
@@ -30,42 +31,40 @@ const Messages = () => {
 
   return (
     <div className="page">
-      <h1>Messages</h1>
+      <h1>{t("Messages")}</h1>
       <p className="muted page-sub">
-        Chat with hosts and attendees about an event, for example to check a
-        payment.
+        {t("Chat with hosts and attendees about an event, for example to check a payment.")}
       </p>
       {error && <p className="error-text">{error}</p>}
       <div className="messages-layout">
         <div className="thread-list">
           {threads && threads.length === 0 && !open && (
             <p className="muted">
-              No conversations yet. Open an event and press "Message the host" to
-              start one.
+              {t("No conversations yet. Open an event and press \"Message the host\" to start one.")}
             </p>
           )}
-          {threads?.map((t) => {
+          {threads?.map((thread) => {
             const active =
-              open && open.eventId === t.eventId && open.userId === t.userId;
+              open && open.eventId === thread.eventId && open.userId === thread.userId;
             return (
               <button
-                key={`${t.eventId}-${t.userId}`}
+                key={`${thread.eventId}-${thread.userId}`}
                 className={active ? "thread active" : "thread"}
                 onClick={() => {
-                  setOpen({ eventId: t.eventId, userId: t.userId });
+                  setOpen({ eventId: thread.eventId, userId: thread.userId });
                   setTimeout(loadThreads, 600); // refresh the unread counts
                 }}
               >
                 <div className="thread-top">
-                  <strong>{t.name}</strong>
-                  {t.unread > 0 && <span className="badge inline">{t.unread}</span>}
+                  <strong>{thread.name}</strong>
+                  {thread.unread > 0 && <span className="badge inline">{thread.unread}</span>}
                 </div>
-                <span className="thread-event">{t.eventTitle}</span>
+                <span className="thread-event">{thread.eventTitle}</span>
                 <span className="thread-last">
-                  {t.lastFromMe ? "You: " : ""}
-                  {t.lastText}
+                  {thread.lastFromMe ? t("You: ") : ""}
+                  {thread.lastText}
                 </span>
-                <span className="muted">{timeAgo(t.lastAt)}</span>
+                <span className="muted">{timeAgo(thread.lastAt)}</span>
               </button>
             );
           })}
@@ -78,7 +77,7 @@ const Messages = () => {
               withUserId={open.userId}
             />
           ) : (
-            <p className="muted">Choose a conversation.</p>
+            <p className="muted">{t("Choose a conversation.")}</p>
           )}
         </div>
       </div>

@@ -11,6 +11,7 @@ import {
   categoryStyle,
   DEFAULT_IMAGE,
 } from "../utils/format";
+import { t } from "../utils/i18n";
 
 const categories = [
   "All",
@@ -22,6 +23,7 @@ const categories = [
   "Community",
   "Other",
 ];
+// labels are translated where they are drawn (see t(label) below)
 const WHEN = [
   ["all", "Any date"],
   ["week", "This week"],
@@ -52,7 +54,7 @@ const FeaturedTicket = ({ event }) => {
           <span>{month}</span>
         </div>
         <div className="featured-info">
-          <p className="featured-label">Happening next</p>
+          <p className="featured-label">{t("Happening next")}</p>
           <h2>{event.title}</h2>
           <p className="flyer-meta">
             <Icon name="clock" size={15} />
@@ -97,7 +99,7 @@ const Home = () => {
         });
         setEvents(data);
       } catch {
-        setError("Could not load events. The server may be waking up, so try again in a minute.");
+        setError(t("Could not load events. The server may be waking up, so try again in a minute."));
       }
       setLoading(false);
     }, 300);
@@ -108,30 +110,29 @@ const Home = () => {
     <div className="page">
       <section className="hero">
         <div className="hero-copy">
-          <h1>Find something to go to.</h1>
+          <h1>{t("Find something to go to.")}</h1>
           <p>
-            Gigs, treks, meetups and workshops, posted by the people who are
-            running them.
+            {t("Gigs, treks, meetups and workshops, posted by the people who are running them.")}
           </p>
           <Link className="btn-accent" to={user ? "/create" : "/register"}>
-            {user ? "Host an event" : "Create an account"}
+            {user ? t("Host an event") : t("Create an account")}
           </Link>
         </div>
         {featured && <FeaturedTicket event={featured} />}
       </section>
 
-      <section className="filters" aria-label="Find events">
+      <section className="filters" aria-label={t("Find events")}>
         <div className="search-wrap">
           <Icon name="search" size={20} />
           <input
             className="search-input"
-            aria-label="Search events"
-            placeholder="Search by name, place or keyword"
+            aria-label={t("Search events")}
+            placeholder={t("Search by name, place or keyword")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <div className="chip-row" role="group" aria-label="Category">
+        <div className="chip-row" role="group" aria-label={t("Category")}>
           {categories.map((c) => (
             <button
               key={c}
@@ -142,11 +143,11 @@ const Home = () => {
               onClick={() => setCategory(c)}
             >
               {c !== "All" && <i className="cat-dot" aria-hidden="true" />}
-              {c}
+              {t(c === "All" ? "All" : c)}
             </button>
           ))}
         </div>
-        <div className="segmented" role="group" aria-label="Date">
+        <div className="segmented" role="group" aria-label={t("Date")}>
           {WHEN.map(([value, label]) => (
             <button
               key={value}
@@ -155,7 +156,7 @@ const Home = () => {
               aria-pressed={when === value}
               onClick={() => setWhen(value)}
             >
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
@@ -164,10 +165,10 @@ const Home = () => {
       {error ? (
         <p className="error-text">{error}</p>
       ) : loading ? (
-        <p className="muted">Loading events...</p>
+        <p className="muted">{t("Loading events...")}</p>
       ) : events.length === 0 ? (
         <p className="muted">
-          Nothing matches yet. Try another category or date, or host the first one.
+          {t("Nothing matches yet. Try another category or date, or host the first one.")}
         </p>
       ) : (
         <div className="event-grid">

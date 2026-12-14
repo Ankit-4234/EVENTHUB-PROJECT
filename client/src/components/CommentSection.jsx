@@ -1,6 +1,7 @@
 import { useState } from "react";
 import api from "../utils/api";
 import { useAuth } from "../context/AuthContext";
+import { t } from "../utils/i18n";
 
 const CommentSection = ({ eventId, comments, onUpdate, hostId }) => {
   const { user } = useAuth();
@@ -15,42 +16,42 @@ const CommentSection = ({ eventId, comments, onUpdate, hostId }) => {
       onUpdate(data);
       setText("");
     } catch (err) {
-      setError(err.response?.data?.message || "Could not post your comment");
+      setError(err.response?.data?.message || t("Could not post your comment"));
     }
   };
   const remove = async (commentId) => {
-    if (!confirm("Delete this comment?")) return;
+    if (!confirm(t("Delete this comment?"))) return;
     try {
       setError("");
       await api.delete(`/events/${eventId}/comments/${commentId}`);
       onUpdate();
     } catch (err) {
-      setError(err.response?.data?.message || "Could not delete the comment");
+      setError(err.response?.data?.message || t("Could not delete the comment"));
     }
   };
   return (
     <div className="comment-section">
-      <h3>Discussion ({comments.length})</h3>
+      <h3>{t("Discussion ({count})", { count: comments.length })}</h3>
       {user ? (
         <form onSubmit={submit} className="comment-form">
           <input
-            aria-label="Write a comment"
+            aria-label={t("Write a comment")}
             value={text}
             maxLength={500}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Ask a question or leave a note"
+            placeholder={t("Ask a question or leave a note")}
           />
           <button type="submit" className="btn-accent">
-            Post
+            {t("Post")}
           </button>
         </form>
       ) : (
-        <p className="muted">Log in to join the discussion.</p>
+        <p className="muted">{t("Log in to join the discussion.")}</p>
       )}
       {error && <p className="error-text">{error}</p>}
       <div className="comments-list">
         {comments.length === 0 && (
-          <p className="muted">No comments yet. Be the first one.</p>
+          <p className="muted">{t("No comments yet. Be the first one.")}</p>
         )}
         {comments.map((c, i) => (
           <div key={c._id || i} className="comment-item">
@@ -62,7 +63,7 @@ const CommentSection = ({ eventId, comments, onUpdate, hostId }) => {
                   className="link-danger"
                   onClick={() => remove(c._id)}
                 >
-                  Delete
+                  {t("Delete")}
                 </button>
               )}
             </div>

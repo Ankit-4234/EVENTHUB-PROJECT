@@ -49,8 +49,19 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem("user");
     setUser(null);
   };
+  // Used by Settings: save a new token (after a password change) and/or new details
+  const updateSession = ({ token, user: changes } = {}) => {
+    if (token) localStorage.setItem("token", token);
+    if (changes) {
+      setUser((previous) => {
+        const next = { ...previous, ...changes };
+        localStorage.setItem("user", JSON.stringify(next));
+        return next;
+      });
+    }
+  };
   return (
-    <AuthContext.Provider value={{ user, login, register, logout }}>
+    <AuthContext.Provider value={{ user, login, register, logout, updateSession }}>
       {children}
     </AuthContext.Provider>
   );

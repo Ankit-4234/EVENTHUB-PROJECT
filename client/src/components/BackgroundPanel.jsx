@@ -2,6 +2,7 @@ import { useState } from "react";
 import api from "../utils/api";
 import Icon from "./Icon";
 import { fileToDataUrl, MAX_BG_CHARS } from "../utils/image";
+import { t } from "../utils/i18n";
 
 // Host-only: put your own picture behind the event page.
 // `dim` (how dark the picture is, 0-80) updates the page live while sliding.
@@ -17,7 +18,7 @@ const BackgroundPanel = ({ event, dim, setDim, onChanged }) => {
       await job();
       await onChanged();
     } catch (err) {
-      setError(err.response?.data?.message || err.message || "That didn't work");
+      setError(err.response?.data?.message || err.message || t("That didn't work"));
     }
     setBusy(false);
   };
@@ -41,13 +42,13 @@ const BackgroundPanel = ({ event, dim, setDim, onChanged }) => {
 
   return (
     <div className="side-card bg-panel">
-      <h3 className="side-title">Page background</h3>
+      <h3 className="side-title">{t("Page background")}</h3>
       <p className="hint">
-        Put your own picture behind this page. Everyone who opens the event sees it.
+        {t("Put your own picture behind this page. Everyone who opens the event sees it.")}
       </p>
       <label className="btn-ghost small file-button">
         <Icon name="image" size={16} />
-        {busy ? "Working..." : hasBackground ? "Change picture" : "Choose a picture"}
+        {busy ? t("Working...") : hasBackground ? t("Change picture") : t("Choose a picture")}
         <input
           type="file"
           accept="image/png,image/jpeg,image/webp"
@@ -58,7 +59,7 @@ const BackgroundPanel = ({ event, dim, setDim, onChanged }) => {
       {hasBackground && (
         <>
           <div className="field">
-            <label htmlFor="bg-dim">Darkness: {dim}%</label>
+            <label htmlFor="bg-dim">{t("Darkness: {percent}%", { percent: dim })}</label>
             <input
               id="bg-dim"
               type="range"
@@ -70,10 +71,10 @@ const BackgroundPanel = ({ event, dim, setDim, onChanged }) => {
               onPointerUp={saveDim}
               onKeyUp={saveDim}
             />
-            <span className="hint">Darker makes the picture easier on the eyes.</span>
+            <span className="hint">{t("Darker makes the picture easier on the eyes.")}</span>
           </div>
           <button className="link-danger" onClick={remove} disabled={busy}>
-            Remove picture
+            {t("Remove picture")}
           </button>
         </>
       )}

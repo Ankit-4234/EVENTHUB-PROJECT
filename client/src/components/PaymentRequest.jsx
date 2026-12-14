@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import api from "../utils/api";
 import { formatPrice } from "../utils/format";
 import { fileToDataUrl, MAX_PROOF_CHARS } from "../utils/image";
+import { t } from "../utils/i18n";
 
 // Paid events: show the host's QR, take a screenshot of the payment and send
 // a request. The host accepts or rejects it after checking the payment.
@@ -17,7 +18,7 @@ const PaymentRequest = ({ event, rejected, rejectReason, referral, onSubmitted }
     api
       .get(`/events/${event._id}/payment-qr`)
       .then(({ data }) => setQr(data))
-      .catch(() => setQrError("The host hasn't added payment details yet."));
+      .catch(() => setQrError(t("The host hasn't added payment details yet.")));
   }, [event._id]);
 
   const onFile = async (e) => {
@@ -32,7 +33,7 @@ const PaymentRequest = ({ event, rejected, rejectReason, referral, onSubmitted }
     }
   };
   const submit = async () => {
-    if (!proof) return setError("Please attach a screenshot of your payment.");
+    if (!proof) return setError(t("Please attach a screenshot of your payment."));
     setBusy(true);
     setError("");
     try {
@@ -45,7 +46,7 @@ const PaymentRequest = ({ event, rejected, rejectReason, referral, onSubmitted }
       setReference("");
       onSubmitted();
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      setError(err.response?.data?.message || t("Something went wrong"));
     }
     setBusy(false);
   };
@@ -54,53 +55,54 @@ const PaymentRequest = ({ event, rejected, rejectReason, referral, onSubmitted }
     <div className="payment-box">
       {rejected && (
         <p className="error-text">
-          Your last payment was rejected{rejectReason ? `: ${rejectReason}` : "."} You
-          can send a new screenshot below, or message the host.
+          {rejectReason
+            ? t("Your last payment was rejected: {reason}", { reason: rejectReason })
+            : t("Your last payment was rejected.")}{" "}
+          {t("You can send a new screenshot below, or message the host.")}
         </p>
       )}
       <p className="payment-title">
-        Pay {formatPrice(event.ticketPrice)} to get your ticket
+        {t("Pay {price} to get your ticket", { price: formatPrice(event.ticketPrice) })}
       </p>
       {qrError && <p className="muted">{qrError}</p>}
       {qr && (
         <>
           <ol className="payment-steps">
-            <li>Scan this QR with your payment app and pay {formatPrice(event.ticketPrice)}.</li>
-            <li>Take a screenshot of the successful payment.</li>
-            <li>Upload it below and send your request.</li>
+            <li>{t("Scan this QR with your payment app and pay {price}.", { price: formatPrice(event.ticketPrice) })}</li>
+            <li>{t("Take a screenshot of the successful payment.")}</li>
+            <li>{t("Upload it below and send your request.")}</li>
           </ol>
-          <img className="qr-image" src={qr.paymentQr} alt="Payment QR code" />
+          <img className="qr-image" src={qr.paymentQr} alt={t("Payment QR code")} />
           {qr.paymentNote && <p className="payment-note">{qr.paymentNote}</p>}
 
           <div className="field">
-            <label htmlFor="proof">Payment screenshot (required)</label>
+            <label htmlFor="proof">{t("Payment screenshot (required)")}</label>
             <input
               id="proof"
               type="file"
               accept="image/png,image/jpeg,image/webp"
               onChange={onFile}
             />
-            {proof && <img className="proof-preview" src={proof} alt="Your payment screenshot" />}
+            {proof && <img className="proof-preview" src={proof} alt={t("Your payment screenshot")} />}
           </div>
           <div className="field">
             <label htmlFor="reference">
-              Transaction ID or remarks <span className="optional">(optional)</span>
+              {t("Transaction ID or remarks")} <span className="optional">{t("(optional)")}</span>
             </label>
             <input
               id="reference"
               maxLength={60}
-              placeholder="Helps the host find your payment"
+              placeholder={t("Helps the host find your payment")}
               value={reference}
               onChange={(e) => setReference(e.target.value)}
             />
           </div>
           {error && <p className="error-text">{error}</p>}
           <button className="btn-accent wide" onClick={submit} disabled={busy}>
-            {busy ? "Sending..." : rejected ? "Send again" : "Send request"}
+            {busy ? t("Sending...") : rejected ? t("Send again") : t("Send request")}
           </button>
           <p className="hint">
-            The host will check your payment and approve your ticket. You'll get
-            a notification.
+            {t("The host will check your payment and approve your ticket. You'll get a notification.")}
           </p>
         </>
       )}

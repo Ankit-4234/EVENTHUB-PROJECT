@@ -1,8 +1,10 @@
+import { t, dateLocale } from "./i18n";
+
 // Event dates are stored as UTC midnight, so always read them back in UTC.
 // Otherwise people west of UTC would see the day before.
 
 export const formatDate = (iso) =>
-  new Date(iso).toLocaleDateString("en-US", {
+  new Date(iso).toLocaleDateString(dateLocale(), {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -13,7 +15,7 @@ export const formatDate = (iso) =>
 export const getMonthDay = (iso) => {
   const d = new Date(iso);
   return {
-    month: d.toLocaleString("en-US", { month: "short", timeZone: "UTC" }),
+    month: d.toLocaleString(dateLocale(), { month: "short", timeZone: "UTC" }),
     day: d.getUTCDate(),
   };
 };
@@ -52,7 +54,7 @@ export const CURRENCY = "Rs ";
 export const DEFAULT_IMAGE = "/default-event.svg";
 
 export const formatPrice = (price) =>
-  Number(price) > 0 ? `${CURRENCY}${Number(price)}` : "Free";
+  Number(price) > 0 ? `${CURRENCY}${Number(price)}` : t("Free");
 
 // "5:00 PM - 7:00 PM" (end time is optional)
 export const formatTimeRange = (start, end) =>
@@ -123,14 +125,14 @@ export const formatDateRange = (date, endDate) => {
 
 export const timeAgo = (iso) => {
   const seconds = Math.max(1, Math.floor((Date.now() - new Date(iso)) / 1000));
-  if (seconds < 60) return "just now";
+  if (seconds < 60) return t("just now");
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 60) return t("{n} min ago", { n: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
+  if (hours < 24) return t("{n} h ago", { n: hours });
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days} d ago`;
-  return new Date(iso).toLocaleDateString();
+  if (days < 7) return t("{n} d ago", { n: days });
+  return new Date(iso).toLocaleDateString(dateLocale());
 };
 
 // Each category has its own flag colour. The colour is information: the same

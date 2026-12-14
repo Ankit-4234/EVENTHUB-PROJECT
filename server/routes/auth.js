@@ -229,4 +229,74 @@ router.patch("/preferences", auth, async (req, res) => {
     res.status(500).json({ message: "Something went wrong" });
   }
 });
+// Change my name
+router.patch("/profile", auth, async (req, res) => {
+  try {
+    const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+    if (!name) return res.status(400).json({ message: "Please enter your name" });
+    if (name.length > 60) {
+      return res.status(400).json({ message: "Name is too long (max 60)" });
+    }
+    await User.updateOne({ _id: req.userId }, { name });
+    res.json({ name });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Something went wrong" });
+  }
+});
+
+// Change my password (needs the current one). Every other login stops working,
+// and this device gets a fresh token so it stays logged in.
+router.post("/change-password", auth, async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (!isString(currentPassword) || !isString(newPassword)) {
+      return res.status(400).json({ message: "All fields are required" });
+    }
+    if (newPassword.length < 8) {
+      return res
+        .status(400)
+        .json({ message: "Password must be at least 8 characters" });
+    }
+    if (newPassword.length > 72) {
+      return res
+        .status(400)
+        .json({ message: "Password must be 72 characters or fewer" });
+    }
+    const user = await User.findById(req.userId);
+    if (!user || !(await bcrypt.compare(currentPassword, user.password))) {
+      return res.status(400).json({ message: "Your current password is wrong" });
+    }
+    if (currentPassword === newPassword) {
+      return res
+        .status(400)
+        .json({ message: "Choose a password that is different from the current one" });
+    }
+    await User.updateOne(
+      { _id: user._id },
+      {
+        password: await bcrypt.hash(newPassword, 12),
+        passwordChangedAt: new Date(),
+      },
+    );
+    emailUser(user._id, (u) => templates.passwordChanged({ name: u.name }), {
+      always: true,
+    });
+    res.json({ token: generateToken(user._id), message: "Password changed" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Something went wrong" });
+  }
+});
+
+// Log out every other device (this one gets a new token and stays logged in)
+router.post("/logout-all", auth, async (req, res) => {
+  try {
+    await User.updateOne({ _id: req.userId }, { passwordChangedAt: new Date() });
+    res.json({ token: generateToken(req.userId), message: "Other devices logged out" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Something went wrong" });
+  }
+});
 export default router;

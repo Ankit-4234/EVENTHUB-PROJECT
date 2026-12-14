@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import api from "../utils/api";
+import { t } from "../utils/i18n";
 
 const ResetPassword = () => {
   const [params] = useSearchParams();
@@ -14,13 +15,13 @@ const ResetPassword = () => {
   const submit = async (e) => {
     e.preventDefault();
     setError("");
-    if (password !== confirm) return setError("The two passwords don't match.");
+    if (password !== confirm) return setError(t("The two passwords don't match."));
     setBusy(true);
     try {
       await api.post("/auth/reset-password", { token, password });
       setDone(true);
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong. Try again.");
+      setError(err.response?.data?.message || t("Something went wrong. Try again."));
     }
     setBusy(false);
   };
@@ -29,10 +30,10 @@ const ResetPassword = () => {
     return (
       <div className="auth-page">
         <div className="auth-card">
-          <h2>Reset link missing</h2>
+          <h2>{t("Reset link missing")}</h2>
           <p className="muted">
-            This page needs the link from your email.{" "}
-            <Link to="/forgot-password">Ask for a new one</Link>.
+            {t("This page needs the link from your email.")}{" "}
+            <Link to="/forgot-password">{t("Ask for a new one")}</Link>.
           </p>
         </div>
       </div>
@@ -41,33 +42,33 @@ const ResetPassword = () => {
   return (
     <div className="auth-page">
       <form className="auth-card" onSubmit={submit}>
-        <h2>Choose a new password</h2>
+        <h2>{t("Choose a new password")}</h2>
         {done ? (
           <>
-            <p className="success-text">Password changed. You can log in now.</p>
+            <p className="success-text">{t("Password changed. You can log in now.")}</p>
             <Link className="btn-accent" to="/login">
-              Go to log in
+              {t("Go to log in")}
             </Link>
           </>
         ) : (
           <>
             {error && <p className="error-text">{error}</p>}
             <div className="field">
-              <label htmlFor="password">New password</label>
+              <label htmlFor="password">{t("New password")}</label>
               <input
                 id="password"
                 type="password"
                 autoComplete="new-password"
                 minLength={8}
                 maxLength={72}
-                placeholder="At least 8 characters"
+                placeholder={t("At least 8 characters")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
             </div>
             <div className="field">
-              <label htmlFor="confirm">Confirm new password</label>
+              <label htmlFor="confirm">{t("Confirm new password")}</label>
               <input
                 id="confirm"
                 type="password"
@@ -78,10 +79,10 @@ const ResetPassword = () => {
               />
             </div>
             <button className="btn-accent" type="submit" disabled={busy}>
-              {busy ? "Saving..." : "Change password"}
+              {busy ? t("Saving...") : t("Change password")}
             </button>
             <p className="muted">
-              Link expired? <Link to="/forgot-password">Get a new one</Link>
+              {t("Link expired?")} <Link to="/forgot-password">{t("Get a new one")}</Link>
             </p>
           </>
         )}
