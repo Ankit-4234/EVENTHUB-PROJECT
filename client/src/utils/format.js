@@ -151,3 +151,20 @@ export const categoryStyle = (category) => {
   const [bg, ink] = CATEGORY_COLORS[category] || CATEGORY_COLORS.Other;
   return { "--cat": bg, "--cat-ink": ink };
 };
+
+// "Today", "Tomorrow", "In 3 days" or "Happening now" for an upcoming event ("" if far away)
+export const startsIn = (dateIso, endIso) => {
+  const DAY = 86400000;
+  const asDay = (iso) => Date.parse(iso.slice(0, 10) + "T00:00:00Z");
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const start = asDay(dateIso);
+  const end = asDay(endIso || dateIso);
+  if (today > end) return "";
+  if (today > start) return t("Happening now"); // a multi-day event already under way
+  const diff = Math.round((start - today) / DAY);
+  if (diff === 0) return t("Today");
+  if (diff === 1) return t("Tomorrow");
+  if (diff <= 14) return t("In {n} days", { n: diff });
+  return "";
+};

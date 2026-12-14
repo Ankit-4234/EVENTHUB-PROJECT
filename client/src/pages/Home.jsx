@@ -80,6 +80,7 @@ const Home = () => {
   const [when, setWhen] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [slow, setSlow] = useState(false);
 
   // the soonest upcoming event, whatever the filters say
   useEffect(() => {
@@ -88,6 +89,13 @@ const Home = () => {
       .then(({ data }) => setFeatured(data[0] || null))
       .catch(() => {});
   }, []);
+
+  // After 4 seconds of loading, explain why (free servers sleep when nobody visits)
+  useEffect(() => {
+    if (!loading) return setSlow(false);
+    const timer = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(timer);
+  }, [loading]);
 
   useEffect(() => {
     const delay = setTimeout(async () => {
@@ -165,7 +173,10 @@ const Home = () => {
       {error ? (
         <p className="error-text">{error}</p>
       ) : loading ? (
-        <p className="muted">{t("Loading events...")}</p>
+        <p className="muted">
+          {t("Loading events...")}{" "}
+          {slow && t("The server was asleep and is waking up. This can take up to a minute.")}
+        </p>
       ) : events.length === 0 ? (
         <p className="muted">
           {t("Nothing matches yet. Try another category or date, or host the first one.")}

@@ -20,11 +20,19 @@ import Faq from "./pages/Faq";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import SiteFooter from "./components/SiteFooter";
+import RouteEffects from "./components/RouteEffects";
+import NotFound from "./pages/NotFound";
+import { t } from "./utils/i18n";
 
 function App() {
   return (
     <AuthProvider>
       <Navbar />
+      <RouteEffects />
+      <a className="skip-link" href="#main">
+        {t("Skip to content")}
+      </a>
+      <main id="main" tabIndex={-1}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
@@ -84,7 +92,9 @@ function App() {
             </AdminRoute>
           }
         />
+      <Route path="*" element={<NotFound />} />
       </Routes>
+      </main>
       <SiteFooter />
     </AuthProvider>
   );

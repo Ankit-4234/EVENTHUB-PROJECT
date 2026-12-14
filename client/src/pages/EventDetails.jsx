@@ -18,6 +18,7 @@ import {
   DEFAULT_IMAGE,
   googleCalendarUrl,
   csvCell,
+  startsIn,
 } from "../utils/format";
 import { t } from "../utils/i18n";
 
@@ -68,6 +69,10 @@ const EventDetails = () => {
       .then(({ data }) => setGuests(data))
       .catch(() => {});
   }, [isOwner, id, event?.ticketsSold]);
+
+  useEffect(() => {
+    if (event?.title) document.title = `${event.title} | EventHub`;
+  }, [event?.title]);
 
   if (notFound) return <p className="error-text page">{t("Event not found.")}</p>;
   if (!event) return <p className="muted page">{t("Loading...")}</p>;
@@ -227,6 +232,9 @@ const EventDetails = () => {
             <p className="flyer-cat">
               <i className="cat-dot" aria-hidden="true" />
               {t(event.category)}
+              {startsIn(event.date, event.endDate) && (
+                <span className="soon">{startsIn(event.date, event.endDate)}</span>
+              )}
             </p>
             <h1>{event.title}</h1>
 

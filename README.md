@@ -29,6 +29,10 @@ A full-stack MERN event management platform — organizers create and run events
 - **Guided event form** — labelled fields with hints, date and time pickers, character counter and live cover-image preview
 - **Authentication** — register/login with hashed passwords and JWT-based sessions; only an event's organizer can edit or delete it
 
+## Finishing touches
+
+A friendly 404 page, a "Reload" screen instead of a blank page if something crashes, scroll-to-top and a proper browser-tab title on every page, a "Today / Tomorrow / In 3 days" label on events, a skip-to-content link for keyboard users, and a note while a sleeping free server wakes up.
+
 ## Settings and languages
 
 The person icon in the navbar opens a menu with Settings, Help and FAQ, Privacy policy, Terms of use, quick theme and language switches and Log out.

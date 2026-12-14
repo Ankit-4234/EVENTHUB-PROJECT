@@ -1841,3 +1841,33 @@ a.notif:hover {
   color: var(--on-wall);
   font-weight: 600;
 }
+
+/* ---- finishing touches ---- */
+.soon {
+  margin-left: auto;
+  padding: 0.05rem 0.55rem;
+  background: var(--yellow);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  color: var(--navy);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.skip-link {
+  position: absolute;
+  left: -999px;
+  top: 0;
+  z-index: 100;
+  padding: 0.6rem 1rem;
+  background: var(--yellow);
+  border: 2px solid var(--ink);
+  color: var(--navy);
+  font-weight: 700;
+}
+.skip-link:focus {
+  left: 0.5rem;
+  top: 0.5rem;
+}
+main:focus {
+  outline: none;
+}

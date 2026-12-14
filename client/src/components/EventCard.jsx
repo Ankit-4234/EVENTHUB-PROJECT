@@ -6,6 +6,7 @@ import {
   formatPrice,
   ticketInfo,
   categoryStyle,
+  startsIn,
   DEFAULT_IMAGE,
 } from "../utils/format";
 import Icon from "./Icon";
@@ -45,6 +46,9 @@ const EventCard = ({ event }) => {
         <p className="flyer-cat">
           <i className="cat-dot" aria-hidden="true" />
           {t(event.category)}
+          {startsIn(event.date, event.endDate) && (
+            <span className="soon">{startsIn(event.date, event.endDate)}</span>
+          )}
         </p>
         <h3>{event.title}</h3>
         <p className="flyer-meta">
