@@ -51,6 +51,9 @@ const EventForm = ({
 
   const isPaid = Number(form.ticketPrice) > 0;
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+  // price and ticket count: digits only, at most 6 (up to 999999)
+  const setDigits = (field) => (e) =>
+    setForm({ ...form, [field]: e.target.value.replace(/\D/g, "").slice(0, 6) });
 
   const setStartDate = (e) => {
     const date = e.target.value;
@@ -97,6 +100,9 @@ const EventForm = ({
     }
     if (isPaid && !qr) {
       return setError(t("Paid events need a payment QR image. Please add yours."));
+    }
+    if (Number(form.ticketPrice) > 999999 || Number(form.capacity) > 999999) {
+      return setError(t("Price and tickets can have at most 6 digits."));
     }
     setSaving(true);
     try {
@@ -191,6 +197,7 @@ const EventForm = ({
             onChange={set("time")}
             required
           />
+          <span className="hint">{t("Example: 6:00 PM")}</span>
         </div>
       </div>
       <div className="form-row">
@@ -215,6 +222,7 @@ const EventForm = ({
             value={form.endTime}
             onChange={set("endTime")}
           />
+          <span className="hint">{t("Optional, for example 9:00 PM")}</span>
         </div>
       </div>
 
@@ -253,9 +261,11 @@ const EventForm = ({
           <input
             id="ticketPrice"
             type="number"
+            inputMode="numeric"
             min="0"
+            max="999999"
             value={form.ticketPrice}
-            onChange={set("ticketPrice")}
+            onChange={setDigits("ticketPrice")}
           />
           <span className="hint">{t("0 = free. Free tickets are given instantly.")}</span>
         </div>
@@ -264,9 +274,11 @@ const EventForm = ({
           <input
             id="capacity"
             type="number"
+            inputMode="numeric"
             min="0"
+            max="999999"
             value={form.capacity}
-            onChange={set("capacity")}
+            onChange={setDigits("capacity")}
           />
           <span className="hint">{t("0 = unlimited. One ticket per person.")}</span>
         </div>

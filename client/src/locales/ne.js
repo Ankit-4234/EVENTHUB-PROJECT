@@ -311,4 +311,7 @@ export default {
   "Tomorrow": "भोलि",
   "In {n} days": "{n} दिनपछि",
   "The server was asleep and is waking up. This can take up to a minute.": "सर्भर सुतेको थियो र अहिले ब्युँझँदै छ। एक मिनेटसम्म लाग्न सक्छ।",
+  "Example: 6:00 PM": "उदाहरण: 6:00 PM",
+  "Optional, for example 9:00 PM": "वैकल्पिक, जस्तै 9:00 PM",
+  "Price and tickets can have at most 6 digits.": "मूल्य र टिकट संख्या बढीमा 6 अङ्कको हुन सक्छ।",
 };

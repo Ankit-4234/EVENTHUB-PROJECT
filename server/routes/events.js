@@ -310,8 +310,14 @@ router.post("/", auth, writeLimiter, async (req, res) => {
       if (dateError) return res.status(400).json({ message: dateError });
     }
     const price = Number(data.ticketPrice) || 0;
-    if (price < 0 || price > 1_000_000) {
+    if (price < 0 || price > 999_999) {
       return res.status(400).json({ message: "Please enter a valid ticket price" });
+    }
+    const capacity = Number(data.capacity) || 0;
+    if (!Number.isInteger(capacity) || capacity < 0 || capacity > 999_999) {
+      return res
+        .status(400)
+        .json({ message: "Tickets available must be a whole number up to 999999" });
     }
     let paymentQr = "";
     if (price > 0) {
@@ -326,7 +332,7 @@ router.post("/", auth, writeLimiter, async (req, res) => {
     const event = await Event.create({
       ...data,
       ticketPrice: price,
-      capacity: Number(data.capacity) || 0,
+      capacity,
       paymentQr,
       organizer: req.userId,
     });
@@ -357,6 +363,14 @@ router.put("/:id", auth, async (req, res) => {
     );
     if (dateError) return res.status(400).json({ message: dateError });
 
+    if (data.capacity !== undefined) {
+      const wanted = Number(data.capacity);
+      if (!Number.isInteger(wanted) || wanted < 0 || wanted > 999_999) {
+        return res
+          .status(400)
+          .json({ message: "Tickets available must be a whole number up to 999999" });
+      }
+    }
     if (
       data.capacity !== undefined &&
       Number(data.capacity) > 0 &&
@@ -370,7 +384,7 @@ router.put("/:id", auth, async (req, res) => {
       data.ticketPrice !== undefined
         ? Number(data.ticketPrice) || 0
         : event.ticketPrice;
-    if (newPrice < 0 || newPrice > 1_000_000) {
+    if (newPrice < 0 || newPrice > 999_999) {
       return res.status(400).json({ message: "Please enter a valid ticket price" });
     }
     if (data.ticketPrice !== undefined) data.ticketPrice = newPrice;

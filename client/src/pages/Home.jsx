@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import api from "../utils/api";
 import EventCard from "../components/EventCard";
 import Icon from "../components/Icon";
+import { CardSkeleton } from "../components/Skeletons";
 import { useAuth } from "../context/AuthContext";
 import {
   getMonthDay,
@@ -173,10 +174,18 @@ const Home = () => {
       {error ? (
         <p className="error-text">{error}</p>
       ) : loading ? (
-        <p className="muted">
-          {t("Loading events...")}{" "}
-          {slow && t("The server was asleep and is waking up. This can take up to a minute.")}
-        </p>
+        <>
+          {slow && (
+            <p className="muted">
+              {t("The server was asleep and is waking up. This can take up to a minute.")}
+            </p>
+          )}
+          <div className="event-grid" aria-busy="true" aria-label={t("Loading events...")}>
+            {Array.from({ length: 6 }, (_, i) => (
+              <CardSkeleton key={i} />
+            ))}
+          </div>
+        </>
       ) : events.length === 0 ? (
         <p className="muted">
           {t("Nothing matches yet. Try another category or date, or host the first one.")}

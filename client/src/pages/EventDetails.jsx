@@ -8,6 +8,7 @@ import ShareBox from "../components/ShareBox";
 import ChatBox from "../components/ChatBox";
 import BackgroundPanel from "../components/BackgroundPanel";
 import Icon from "../components/Icon";
+import { EventPageSkeleton } from "../components/Skeletons";
 import {
   formatDateRange,
   formatTimeRange,
@@ -75,7 +76,7 @@ const EventDetails = () => {
   }, [event?.title]);
 
   if (notFound) return <p className="error-text page">{t("Event not found.")}</p>;
-  if (!event) return <p className="muted page">{t("Loading...")}</p>;
+  if (!event) return <EventPageSkeleton />;
 
   const { sold, left, unlimited, soldOut } = ticketInfo(event);
   const myStatus = event.myTicket?.status; // approved | pending | rejected

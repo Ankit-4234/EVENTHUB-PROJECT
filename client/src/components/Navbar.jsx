@@ -6,6 +6,7 @@ import api from "../utils/api";
 import Icon from "./Icon";
 import Logo from "./Logo";
 import AccountMenu from "./AccountMenu";
+import Bunting from "./Bunting";
 
 const Navbar = () => {
   const { user } = useAuth();
@@ -86,7 +87,7 @@ const Navbar = () => {
           <AccountMenu />
         </div>
       </nav>
-      <div className="bunting" aria-hidden="true" />
+      <Bunting />
     </header>
   );
 };
